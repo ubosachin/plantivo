@@ -836,6 +836,216 @@ export function buildOpenApiDocument(config: ServerConfig) {
           responses: { "201": { description: "Export artifact metadata and download path" } },
         },
       },
+      "/tenant/workspace": {
+        get: {
+          tags: ["Customer Workspace"],
+          summary: "Load combined customer productivity workspace overview",
+          security: [{ TenantSessionCookie: [] }],
+          responses: { "200": { description: "Workspace overview payload" } },
+        },
+      },
+      "/tenant/workspace/navigation": {
+        get: {
+          tags: ["Customer Workspace"],
+          summary:
+            "Evaluate dynamic sidebar navigation, quick actions, favorites, recent pages & live badges",
+          security: [{ TenantSessionCookie: [] }],
+          responses: { "200": { description: "Filtered navigation state" } },
+        },
+      },
+      "/tenant/workspace/modules": {
+        get: {
+          tags: ["Customer Workspace"],
+          summary:
+            "Module launcher directory gated by subscription, permissions & implementation state",
+          security: [{ TenantSessionCookie: [] }],
+          responses: { "200": { description: "Authorized modules overview" } },
+        },
+      },
+      "/tenant/workspace/plants": {
+        get: {
+          tags: ["Customer Workspace"],
+          summary: "List authorized plants within active company context",
+          security: [{ TenantSessionCookie: [] }],
+          responses: { "200": { description: "Plant context payload" } },
+        },
+      },
+      "/tenant/workspace/select-plant": {
+        post: {
+          tags: ["Customer Workspace"],
+          summary: "Select active session plant (or consolidated view when permitted)",
+          security: [{ TenantSessionCookie: [], CsrfHeader: [] }],
+          responses: { "200": { description: "Updated active plant context" } },
+        },
+      },
+      "/tenant/dashboard/summary": {
+        get: {
+          tags: ["Customer Dashboard"],
+          summary:
+            "Load real-time dashboard KPIs, tasks, schedule, security & subscription notices",
+          security: [{ TenantSessionCookie: [] }],
+          responses: { "200": { description: "Dashboard KPI summary" } },
+        },
+      },
+      "/tenant/dashboard/layout": {
+        get: {
+          tags: ["Customer Dashboard"],
+          summary: "Load persisted personal dashboard layout & authorized widgets",
+          security: [{ TenantSessionCookie: [] }],
+          responses: { "200": { description: "Dashboard layout" } },
+        },
+        put: {
+          tags: ["Customer Dashboard"],
+          summary: "Persist personal dashboard widget layout configuration",
+          security: [{ TenantSessionCookie: [], CsrfHeader: [] }],
+          responses: { "200": { description: "Saved layout" } },
+        },
+      },
+      "/tenant/dashboard/task-analytics": {
+        get: {
+          tags: ["Customer Dashboard"],
+          summary: "Real personal task status/priority breakdown and completion trend",
+          security: [{ TenantSessionCookie: [] }],
+          responses: { "200": { description: "Task analytics series" } },
+        },
+      },
+      "/tenant/tasks": {
+        get: {
+          tags: ["Personal Tasks"],
+          summary: "List paginated personal tasks scoped to active tenant, company & plant",
+          security: [{ TenantSessionCookie: [] }],
+          responses: { "200": { description: "Paginated tasks" } },
+        },
+        post: {
+          tags: ["Personal Tasks"],
+          summary: "Create personal task with optional deadline & reminder schedule",
+          security: [{ TenantSessionCookie: [], CsrfHeader: [] }],
+          responses: { "201": { description: "Task created" } },
+        },
+      },
+      "/tenant/tasks/{taskId}": {
+        get: {
+          tags: ["Personal Tasks"],
+          summary: "Fetch single owned personal task details",
+          security: [{ TenantSessionCookie: [] }],
+          responses: { "200": { description: "Task item" } },
+        },
+        patch: {
+          tags: ["Personal Tasks"],
+          summary: "Update personal task with optimistic version check",
+          security: [{ TenantSessionCookie: [], CsrfHeader: [] }],
+          responses: { "200": { description: "Updated task item" } },
+        },
+      },
+      "/tenant/calendar/events": {
+        get: {
+          tags: ["Personal Calendar"],
+          summary: "List owned calendar events (UTC timestamps & date-only all-day semantics)",
+          security: [{ TenantSessionCookie: [] }],
+          responses: { "200": { description: "Calendar events" } },
+        },
+        post: {
+          tags: ["Personal Calendar"],
+          summary: "Create personal calendar event with validated reminder schedule",
+          security: [{ TenantSessionCookie: [], CsrfHeader: [] }],
+          responses: { "201": { description: "Event created" } },
+        },
+      },
+      "/tenant/workspace/notes": {
+        get: {
+          tags: ["Personal Notes"],
+          summary: "List private personal notes scoped by tenant, company & owner",
+          security: [{ TenantSessionCookie: [] }],
+          responses: { "200": { description: "Personal notes" } },
+        },
+        post: {
+          tags: ["Personal Notes"],
+          summary: "Create personal note",
+          security: [{ TenantSessionCookie: [], CsrfHeader: [] }],
+          responses: { "201": { description: "Note created" } },
+        },
+      },
+      "/tenant/workspace/favorites": {
+        get: {
+          tags: ["Workspace Utilities"],
+          summary: "List authorized workspace favorites",
+          security: [{ TenantSessionCookie: [] }],
+          responses: { "200": { description: "Favorites list" } },
+        },
+        post: {
+          tags: ["Workspace Utilities"],
+          summary: "Add authorized workspace destination to favorites",
+          security: [{ TenantSessionCookie: [], CsrfHeader: [] }],
+          responses: { "201": { description: "Favorite added" } },
+        },
+      },
+      "/tenant/notifications": {
+        get: {
+          tags: ["Customer Notifications"],
+          summary: "List filtered customer workspace notifications",
+          security: [{ TenantSessionCookie: [] }],
+          responses: { "200": { description: "Notifications list" } },
+        },
+      },
+      "/tenant/workspace/search": {
+        get: {
+          tags: ["Workspace Utilities"],
+          summary:
+            "Scoped global search across authorized pages, modules, tasks, events, notes & help",
+          security: [{ TenantSessionCookie: [] }],
+          responses: { "200": { description: "Grouped search results" } },
+        },
+      },
+      "/tenant/profile": {
+        get: {
+          tags: ["User Profile & Preferences"],
+          summary: "Fetch read-only employee identity/org metadata & permitted editable fields",
+          security: [{ TenantSessionCookie: [] }],
+          responses: { "200": { description: "Profile payload" } },
+        },
+        patch: {
+          tags: ["User Profile & Preferences"],
+          summary: "Update permitted profile display name",
+          security: [{ TenantSessionCookie: [], CsrfHeader: [] }],
+          responses: { "200": { description: "Updated profile" } },
+        },
+      },
+      "/tenant/profile/photo": {
+        post: {
+          tags: ["User Profile & Preferences"],
+          summary: "Upload validated profile photograph into private tenant-user storage",
+          security: [{ TenantSessionCookie: [], CsrfHeader: [] }],
+          responses: { "200": { description: "Photo saved" } },
+        },
+        delete: {
+          tags: ["User Profile & Preferences"],
+          summary: "Remove user profile photograph",
+          security: [{ TenantSessionCookie: [], CsrfHeader: [] }],
+          responses: { "200": { description: "Photo deleted" } },
+        },
+      },
+      "/tenant/preferences": {
+        get: {
+          tags: ["User Profile & Preferences"],
+          summary: "Load personal workspace preferences (theme, density, localization, defaults)",
+          security: [{ TenantSessionCookie: [] }],
+          responses: { "200": { description: "Preferences state" } },
+        },
+        put: {
+          tags: ["User Profile & Preferences"],
+          summary: "Persist validated personal workspace preferences",
+          security: [{ TenantSessionCookie: [], CsrfHeader: [] }],
+          responses: { "200": { description: "Preferences updated" } },
+        },
+      },
+      "/tenant/activity": {
+        get: {
+          tags: ["Workspace Utilities"],
+          summary: "Paginated personal workspace activity timeline",
+          security: [{ TenantSessionCookie: [] }],
+          responses: { "200": { description: "Personal activity items" } },
+        },
+      },
     },
   };
 }

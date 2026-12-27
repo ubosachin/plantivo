@@ -12,6 +12,7 @@ import { createHealthRouter } from "./modules/health/health.routes.js";
 import { createPlatformConsoleRouter } from "./modules/platform/console/console.routes.js";
 import { createSystemRouter } from "./modules/platform/system.routes.js";
 import { createTenantFoundationRouter } from "./modules/tenancy/tenant.routes.js";
+import { createTenantWorkspaceRouter } from "./modules/tenant/workspace.routes.js";
 import { createSecurityMiddleware } from "./security/headers-and-limits.js";
 import type { ApiDependencies } from "./types/request.js";
 
@@ -28,6 +29,7 @@ export function createApiApp(deps: ApiDependencies): Express {
   app.use(corsMiddleware);
   app.use(rateLimitMiddleware);
   app.use(cookieParser());
+  app.use("/api/v1/tenant/profile/photo", express.json({ limit: "4mb" }));
   app.use(express.json({ limit: "1mb" }));
 
   const v1 = express.Router();
@@ -61,6 +63,7 @@ export function createApiApp(deps: ApiDependencies): Express {
     }),
   );
 
+  v1.use(createTenantWorkspaceRouter({ tenantPool: deps.pool, config: deps.config }));
   v1.use(createTenantFoundationRouter(deps.pool, deps.principalResolver));
   v1.use(createDocsRouter(deps.config));
 

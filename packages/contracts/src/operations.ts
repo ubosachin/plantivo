@@ -60,7 +60,26 @@ export type AuditEventType =
   | "AUTH_PLATFORM_OWNER_BOOTSTRAPPED"
   | "AUTH_TENANT_ADMIN_PROVISIONED"
   | "AUTH_EMAIL_DISPATCHED"
-  | "AUTH_EMAIL_FAILED";
+  | "AUTH_EMAIL_FAILED"
+  | "WORKSPACE_PLANT_SELECTED"
+  | "WORKSPACE_PREFERENCES_UPDATED"
+  | "WORKSPACE_PREFERENCES_RESET"
+  | "WORKSPACE_DASHBOARD_LAYOUT_UPDATED"
+  | "WORKSPACE_DASHBOARD_LAYOUT_RESET"
+  | "WORKSPACE_TASK_CREATED"
+  | "WORKSPACE_TASK_UPDATED"
+  | "WORKSPACE_TASK_STATUS_CHANGED"
+  | "WORKSPACE_TASK_ARCHIVED"
+  | "WORKSPACE_EVENT_CREATED"
+  | "WORKSPACE_EVENT_UPDATED"
+  | "WORKSPACE_EVENT_CANCELLED"
+  | "WORKSPACE_NOTE_CREATED"
+  | "WORKSPACE_NOTE_UPDATED"
+  | "WORKSPACE_NOTE_ARCHIVED"
+  | "WORKSPACE_FAVORITES_UPDATED"
+  | "WORKSPACE_PROFILE_UPDATED"
+  | "WORKSPACE_PROFILE_PHOTO_UPDATED"
+  | "WORKSPACE_PROFILE_PHOTO_REMOVED";
 
 export type AuditOutcome = "success" | "denied" | "failure";
 
@@ -82,11 +101,13 @@ export interface AuditRecordInput {
 
 export type StorageDriver = "local" | "s3";
 
-export type StorageCategory = "branding" | "documents" | "drawings" | "invoices" | "exports";
+export type StorageCategory =
+  "branding" | "avatars" | "documents" | "drawings" | "invoices" | "exports";
 
 export interface StorageObjectReference {
   tenantId: string;
   companyId: string | null;
+  userId?: string | null | undefined;
   category: StorageCategory;
   objectKey: string;
   contentType: string;
@@ -96,6 +117,7 @@ export interface StorageObjectReference {
 export interface SignedDownloadTokenPayload {
   tenantId: string;
   companyId: string | null;
+  userId?: string | null | undefined;
   objectKey: string;
   expiresAtEpochMs: number;
 }

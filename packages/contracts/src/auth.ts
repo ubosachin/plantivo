@@ -66,6 +66,17 @@ export interface EligibleCompanyOption {
   plantSummary: string | null;
 }
 
+export interface AuthorizedPlantOption {
+  plantId: string;
+  companyId: string;
+  plantCode: string;
+  name: string;
+  branchId: string | null;
+  branchCode: string | null;
+  branchName: string | null;
+  status: "active" | "inactive";
+}
+
 export interface AuthStepResponse {
   step: AuthNextStep;
   realm: AuthenticationRealm;
@@ -113,6 +124,8 @@ export interface TenantMeResponse {
   realm: "TENANT";
   userId: string;
   displayName: string;
+  preferredDisplayName?: string | null | undefined;
+  avatarUrl?: string | null | undefined;
   normalizedEmail: string;
   status: UserLifecycleStatus;
   employeeCode: string | null;
@@ -128,6 +141,9 @@ export interface TenantMeResponse {
   branding: TenantBrandingConfig;
   activeCompany: EligibleCompanyOption | null;
   availableCompanies: EligibleCompanyOption[];
+  activePlant?: AuthorizedPlantOption | null | undefined;
+  availablePlants?: AuthorizedPlantOption[] | undefined;
+  consolidatedPlantViewAllowed?: boolean | undefined;
   roleCodes: string[];
   permissions: string[];
   enabledModules: ModuleCode[];

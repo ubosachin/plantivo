@@ -8,7 +8,7 @@ const HOSTNAME_REGEX =
 
 const HEX_COLOR_REGEX = /^#[0-9A-Fa-f]{6}$/;
 const SAFE_OBJECT_KEY_REGEX =
-  /^tenants\/[0-9a-f-]{36}\/(branding|companies\/[0-9a-f-]{36}\/(documents|drawings|invoices)|exports)\/[A-Za-z0-9._-]+$/;
+  /^tenants\/[0-9a-f-]{36}\/(branding|avatars\/(?:[0-9a-f-]{36}\/)?|companies\/[0-9a-f-]{36}\/(documents|drawings|invoices)|exports)\/[A-Za-z0-9._-]+$/;
 
 export const normalizedHostnameSchema = z
   .string()
@@ -77,7 +77,8 @@ export const verificationJobRequestSchema = z.object({
 export const storageUploadValidationSchema = z.object({
   tenantId: z.string().uuid(),
   companyId: z.string().uuid().nullable(),
-  category: z.enum(["branding", "documents", "drawings", "invoices", "exports"]),
+  userId: z.string().uuid().nullable().optional(),
+  category: z.enum(["branding", "avatars", "documents", "drawings", "invoices", "exports"]),
   fileName: z
     .string()
     .trim()

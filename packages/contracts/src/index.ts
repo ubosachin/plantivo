@@ -5,3 +5,4 @@ export * from "./authorization.js";
 export * from "./operations.js";
 export * from "./auth.js";
 export * from "./platform.js";
+export * from "./workspace.js";

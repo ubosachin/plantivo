@@ -445,7 +445,7 @@ importers:
     dependencies:
       '@hookform/resolvers':
         specifier: ^7.0.29
-        version: 7.0.29(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(zod@4.6.7)
+        version: 7.0.29(@standard-schema/spec@1.1.0)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(zod@4.6.7)
       '@plantivo/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
@@ -482,6 +482,12 @@ importers:
       react-hook-form:
         specifier: ^7.94.0
         version: 7.94.0(@types/react@19.3.4)(react@19.3.1)
+      react-is:
+        specifier: ^19.3.1
+        version: 19.3.1
+      recharts:
+        specifier: ^3.11.3
+        version: 3.11.3(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react-is@19.3.1)(react@19.3.1)(redux@5.0.1)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -6070,13 +6076,6 @@ snapshots:
       react-hook-form: 7.94.0(@types/react@19.3.4)(react@19.3.1)
     optionalDependencies:
       '@standard-schema/spec': 1.1.0
-      zod: 4.6.7
-
-  '@hookform/resolvers@7.0.29(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(zod@4.6.7)':
-    dependencies:
-      '@standard-schema/utils': 0.3.0
-      react-hook-form: 7.94.0(@types/react@19.3.4)(react@19.3.1)
-    optionalDependencies:
       zod: 4.6.7
 
   '@humanfs/core@0.19.2':

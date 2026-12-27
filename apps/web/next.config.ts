@@ -22,7 +22,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: "/(dashboard|settings.*|select-.*|auth/.*)",
+        source:
+          "/(dashboard|workspace.*|tasks.*|calendar.*|favorites|notifications|activity|profile|help|settings.*|select-.*|auth/.*)",
         headers: [
           {
             key: "Cache-Control",

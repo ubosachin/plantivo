@@ -2,10 +2,14 @@ import type {
   ApiResponse,
   AuthStepResponse,
   AuthenticationRealm,
+  AuthorizedPlantOption,
   BillingCycle,
   BrandingOverviewItem,
   ClientAdministratorItem,
   CsrfTokenResponse,
+  DashboardTemplateCategory,
+  DashboardWidgetDefinition,
+  DashboardWidgetLayoutItem,
   DateRangePreset,
   DomainRegistryItem,
   DomainVerificationStatus,
@@ -49,6 +53,7 @@ import type {
   ProvisionTenantRequest,
   ProvisionTenantResult,
   PublicBrandingResponse,
+  QuickActionRegistryEntry,
   SecurityEventItem,
   SessionDeviceSummary,
   SubscriptionOverviewItem,
@@ -62,6 +67,30 @@ import type {
   UsageResourceType,
   VerificationJobRequest,
   VerificationJobResponse,
+  WorkspaceActivityItem,
+  WorkspaceCalendarEventItem,
+  WorkspaceCalendarEventType,
+  WorkspaceDashboardLayoutResponse,
+  WorkspaceDashboardRangePreset,
+  WorkspaceDashboardSummaryResponse,
+  WorkspaceFavoriteItem,
+  WorkspaceModulesResponse,
+  WorkspaceNavigationResponse,
+  WorkspaceNoteColor,
+  WorkspaceNotificationCategory,
+  WorkspaceNotificationItem,
+  WorkspaceOverviewResponse,
+  WorkspacePersonalNoteItem,
+  WorkspacePlantContextResponse,
+  WorkspacePreferencesDto,
+  WorkspaceProfileResponse,
+  WorkspaceRecentPageItem,
+  WorkspaceSearchResult,
+  WorkspaceTaskAnalyticsResponse,
+  WorkspaceTaskHistoryItem,
+  WorkspaceTaskItem,
+  WorkspaceTaskPriority,
+  WorkspaceTaskStatus,
 } from "@plantivo/contracts";
 
 export class ApiClientError extends Error {
@@ -1258,5 +1287,355 @@ export class PlantivoApiClient {
       ),
     buildExportDownloadUrl: (exportId: string) =>
       `${this.baseUrl}/platform/exports/${encodeURIComponent(exportId)}/download`,
+  };
+
+  readonly workspace = {
+    getOverview: () => this.rawRequest<WorkspaceOverviewResponse>("/tenant/workspace"),
+    getNavigation: () =>
+      this.rawRequest<WorkspaceNavigationResponse>("/tenant/workspace/navigation"),
+    getModules: () => this.rawRequest<WorkspaceModulesResponse>("/tenant/workspace/modules"),
+    getQuickActions: () =>
+      this.rawRequest<QuickActionRegistryEntry[]>("/tenant/workspace/quick-actions"),
+    getPlantContext: () =>
+      this.rawRequest<WorkspacePlantContextResponse>("/tenant/workspace/plants"),
+    selectPlant: (body: { plantId: string | null; expectedCompanyId?: string }) =>
+      this.rawRequest<{ activePlant: AuthorizedPlantOption | null; activePlantId: string | null }>(
+        "/tenant/workspace/select-plant",
+        { method: "POST", body: JSON.stringify(body), csrfRealm: "TENANT" },
+      ),
+
+    getDashboardSummary: (query?: {
+      preset?: WorkspaceDashboardRangePreset;
+      from?: string;
+      to?: string;
+    }) =>
+      this.rawRequest<WorkspaceDashboardSummaryResponse>(
+        `/tenant/dashboard/summary${this.buildQs(query)}`,
+      ),
+    getDashboardWidgets: () =>
+      this.rawRequest<DashboardWidgetDefinition[]>("/tenant/dashboard/widgets"),
+    getDashboardLayout: () =>
+      this.rawRequest<WorkspaceDashboardLayoutResponse>("/tenant/dashboard/layout"),
+    saveDashboardLayout: (body: {
+      templateKey: DashboardTemplateCategory;
+      widgets: DashboardWidgetLayoutItem[];
+      expectedVersion?: number;
+    }) =>
+      this.rawRequest<WorkspaceDashboardLayoutResponse>("/tenant/dashboard/layout", {
+        method: "PUT",
+        body: JSON.stringify(body),
+        csrfRealm: "TENANT",
+      }),
+    resetDashboardLayout: () =>
+      this.rawRequest<WorkspaceDashboardLayoutResponse>("/tenant/dashboard/layout/reset", {
+        method: "POST",
+        body: JSON.stringify({}),
+        csrfRealm: "TENANT",
+      }),
+    getTaskAnalytics: (query?: {
+      preset?: WorkspaceDashboardRangePreset;
+      from?: string;
+      to?: string;
+    }) =>
+      this.rawRequest<WorkspaceTaskAnalyticsResponse>(
+        `/tenant/dashboard/task-analytics${this.buildQs(query)}`,
+      ),
+
+    listTasks: (query?: {
+      status?: "ALL" | "OPEN" | WorkspaceTaskStatus;
+      priority?: "ALL" | WorkspaceTaskPriority;
+      viewFilter?: "all" | "today" | "upcoming" | "overdue" | "completed";
+      includeArchived?: boolean;
+      search?: string;
+      sortBy?: "dueDate" | "priority" | "updatedAt" | "createdAt" | "title";
+      sortOrder?: "asc" | "desc";
+      page?: number;
+      pageSize?: number;
+    }) =>
+      this.rawRequest<PaginatedResult<WorkspaceTaskItem>>(`/tenant/tasks${this.buildQs(query)}`),
+    createTask: (body: {
+      title: string;
+      description?: string | null;
+      priority?: WorkspaceTaskPriority;
+      status?: "TODO" | "IN_PROGRESS";
+      category?: string;
+      labels?: string[];
+      plantId?: string | null;
+      startDate?: string | null;
+      dueDate?: string | null;
+      dueAt?: string | null;
+      reminderAt?: string | null;
+      expectedCompanyId?: string;
+    }) =>
+      this.rawRequest<WorkspaceTaskItem>("/tenant/tasks", {
+        method: "POST",
+        body: JSON.stringify(body),
+        csrfRealm: "TENANT",
+      }),
+    getTask: (taskId: string) =>
+      this.rawRequest<WorkspaceTaskItem>(`/tenant/tasks/${encodeURIComponent(taskId)}`),
+    updateTask: (
+      taskId: string,
+      body: {
+        title?: string;
+        description?: string | null;
+        priority?: WorkspaceTaskPriority;
+        status?: WorkspaceTaskStatus;
+        category?: string;
+        labels?: string[];
+        plantId?: string | null;
+        startDate?: string | null;
+        dueDate?: string | null;
+        dueAt?: string | null;
+        reminderAt?: string | null;
+        expectedVersion: number;
+      },
+    ) =>
+      this.rawRequest<WorkspaceTaskItem>(`/tenant/tasks/${encodeURIComponent(taskId)}`, {
+        method: "PATCH",
+        body: JSON.stringify(body),
+        csrfRealm: "TENANT",
+      }),
+    completeTask: (taskId: string, expectedVersion?: number) =>
+      this.rawRequest<WorkspaceTaskItem>(`/tenant/tasks/${encodeURIComponent(taskId)}/complete`, {
+        method: "POST",
+        body: JSON.stringify(expectedVersion !== undefined ? { expectedVersion } : {}),
+        csrfRealm: "TENANT",
+      }),
+    reopenTask: (taskId: string, expectedVersion?: number) =>
+      this.rawRequest<WorkspaceTaskItem>(`/tenant/tasks/${encodeURIComponent(taskId)}/reopen`, {
+        method: "POST",
+        body: JSON.stringify(expectedVersion !== undefined ? { expectedVersion } : {}),
+        csrfRealm: "TENANT",
+      }),
+    cancelTask: (taskId: string, expectedVersion?: number) =>
+      this.rawRequest<WorkspaceTaskItem>(`/tenant/tasks/${encodeURIComponent(taskId)}/cancel`, {
+        method: "POST",
+        body: JSON.stringify(expectedVersion !== undefined ? { expectedVersion } : {}),
+        csrfRealm: "TENANT",
+      }),
+    archiveTask: (taskId: string, expectedVersion?: number) =>
+      this.rawRequest<WorkspaceTaskItem>(`/tenant/tasks/${encodeURIComponent(taskId)}/archive`, {
+        method: "POST",
+        body: JSON.stringify(expectedVersion !== undefined ? { expectedVersion } : {}),
+        csrfRealm: "TENANT",
+      }),
+    getTaskHistory: (taskId: string) =>
+      this.rawRequest<WorkspaceTaskHistoryItem[]>(
+        `/tenant/tasks/${encodeURIComponent(taskId)}/history`,
+      ),
+
+    listCalendarEvents: (query?: { from?: string; to?: string; includeCancelled?: boolean }) =>
+      this.rawRequest<WorkspaceCalendarEventItem[]>(
+        `/tenant/calendar/events${this.buildQs(query)}`,
+      ),
+    createCalendarEvent: (body: {
+      title: string;
+      description?: string | null;
+      eventType?: WorkspaceCalendarEventType;
+      allDay?: boolean;
+      startsAt?: string | null;
+      endsAt?: string | null;
+      startDate?: string | null;
+      endDate?: string | null;
+      timezone?: string;
+      location?: string | null;
+      color?: string;
+      plantId?: string | null;
+      reminderAt?: string | null;
+      expectedCompanyId?: string;
+    }) =>
+      this.rawRequest<WorkspaceCalendarEventItem>("/tenant/calendar/events", {
+        method: "POST",
+        body: JSON.stringify(body),
+        csrfRealm: "TENANT",
+      }),
+    getCalendarEvent: (eventId: string) =>
+      this.rawRequest<WorkspaceCalendarEventItem>(
+        `/tenant/calendar/events/${encodeURIComponent(eventId)}`,
+      ),
+    updateCalendarEvent: (
+      eventId: string,
+      body: {
+        title?: string;
+        description?: string | null;
+        eventType?: WorkspaceCalendarEventType;
+        allDay?: boolean;
+        startsAt?: string | null;
+        endsAt?: string | null;
+        startDate?: string | null;
+        endDate?: string | null;
+        timezone?: string;
+        location?: string | null;
+        color?: string;
+        plantId?: string | null;
+        reminderAt?: string | null;
+        expectedVersion: number;
+      },
+    ) =>
+      this.rawRequest<WorkspaceCalendarEventItem>(
+        `/tenant/calendar/events/${encodeURIComponent(eventId)}`,
+        { method: "PATCH", body: JSON.stringify(body), csrfRealm: "TENANT" },
+      ),
+    cancelCalendarEvent: (eventId: string, expectedVersion?: number) =>
+      this.rawRequest<WorkspaceCalendarEventItem>(
+        `/tenant/calendar/events/${encodeURIComponent(eventId)}/cancel`,
+        {
+          method: "POST",
+          body: JSON.stringify(expectedVersion !== undefined ? { expectedVersion } : {}),
+          csrfRealm: "TENANT",
+        },
+      ),
+
+    listNotes: (query?: { search?: string; includeArchived?: boolean }) =>
+      this.rawRequest<WorkspacePersonalNoteItem[]>(`/tenant/workspace/notes${this.buildQs(query)}`),
+    createNote: (body: {
+      title: string;
+      content?: string;
+      colorLabel?: WorkspaceNoteColor;
+      pinned?: boolean;
+      expectedCompanyId?: string;
+    }) =>
+      this.rawRequest<WorkspacePersonalNoteItem>("/tenant/workspace/notes", {
+        method: "POST",
+        body: JSON.stringify(body),
+        csrfRealm: "TENANT",
+      }),
+    getNote: (noteId: string) =>
+      this.rawRequest<WorkspacePersonalNoteItem>(
+        `/tenant/workspace/notes/${encodeURIComponent(noteId)}`,
+      ),
+    updateNote: (
+      noteId: string,
+      body: {
+        title?: string;
+        content?: string;
+        colorLabel?: WorkspaceNoteColor;
+        pinned?: boolean;
+        expectedVersion: number;
+      },
+    ) =>
+      this.rawRequest<WorkspacePersonalNoteItem>(
+        `/tenant/workspace/notes/${encodeURIComponent(noteId)}`,
+        { method: "PATCH", body: JSON.stringify(body), csrfRealm: "TENANT" },
+      ),
+    archiveNote: (noteId: string, expectedVersion?: number) =>
+      this.rawRequest<WorkspacePersonalNoteItem>(
+        `/tenant/workspace/notes/${encodeURIComponent(noteId)}/archive`,
+        {
+          method: "POST",
+          body: JSON.stringify(expectedVersion !== undefined ? { expectedVersion } : {}),
+          csrfRealm: "TENANT",
+        },
+      ),
+
+    listFavorites: () => this.rawRequest<WorkspaceFavoriteItem[]>("/tenant/workspace/favorites"),
+    addFavorite: (body: { navigationKey: string; pinned?: boolean }) =>
+      this.rawRequest<WorkspaceFavoriteItem>("/tenant/workspace/favorites", {
+        method: "POST",
+        body: JSON.stringify(body),
+        csrfRealm: "TENANT",
+      }),
+    removeFavorite: (favoriteId: string) =>
+      this.rawRequest<{ removed: boolean }>(
+        `/tenant/workspace/favorites/${encodeURIComponent(favoriteId)}`,
+        { method: "DELETE", csrfRealm: "TENANT" },
+      ),
+    reorderFavorites: (orderedFavoriteIds: string[]) =>
+      this.rawRequest<WorkspaceFavoriteItem[]>("/tenant/workspace/favorites/order", {
+        method: "PUT",
+        body: JSON.stringify({ orderedFavoriteIds }),
+        csrfRealm: "TENANT",
+      }),
+
+    listRecentPages: () =>
+      this.rawRequest<WorkspaceRecentPageItem[]>("/tenant/workspace/recent-pages"),
+    trackRecentPage: (navigationKey: string) =>
+      this.rawRequest<{ tracked: boolean }>("/tenant/workspace/recent-pages", {
+        method: "POST",
+        body: JSON.stringify({ navigationKey }),
+        csrfRealm: "TENANT",
+      }),
+    clearRecentPages: () =>
+      this.rawRequest<{ cleared: boolean }>("/tenant/workspace/recent-pages", {
+        method: "DELETE",
+        csrfRealm: "TENANT",
+      }),
+
+    listNotifications: (query?: {
+      category?: "ALL" | WorkspaceNotificationCategory;
+      readStatus?: "all" | "unread" | "read";
+      page?: number;
+      pageSize?: number;
+    }) =>
+      this.rawRequest<PaginatedResult<WorkspaceNotificationItem>>(
+        `/tenant/notifications${this.buildQs(query)}`,
+      ),
+    getUnreadNotificationCount: () =>
+      this.rawRequest<{ unreadCount: number }>("/tenant/notifications/unread-count"),
+    markNotificationRead: (notificationId: string) =>
+      this.rawRequest<WorkspaceNotificationItem>(
+        `/tenant/notifications/${encodeURIComponent(notificationId)}/read`,
+        { method: "PATCH", body: JSON.stringify({}), csrfRealm: "TENANT" },
+      ),
+    markAllNotificationsRead: () =>
+      this.rawRequest<{ markedCount: number }>("/tenant/notifications/read-all", {
+        method: "POST",
+        body: JSON.stringify({}),
+        csrfRealm: "TENANT",
+      }),
+
+    search: (q: string, limit = 8) =>
+      this.rawRequest<WorkspaceSearchResult>(
+        `/tenant/workspace/search${this.buildQs({ q, limit })}`,
+      ),
+
+    getProfile: () => this.rawRequest<WorkspaceProfileResponse>("/tenant/profile"),
+    updateProfile: (body: { preferredDisplayName: string | null }) =>
+      this.rawRequest<WorkspaceProfileResponse>("/tenant/profile", {
+        method: "PATCH",
+        body: JSON.stringify(body),
+        csrfRealm: "TENANT",
+      }),
+    uploadProfilePhoto: (body: {
+      fileName: string;
+      contentType: "image/png" | "image/jpeg" | "image/webp";
+      base64Data: string;
+    }) =>
+      this.rawRequest<WorkspaceProfileResponse>("/tenant/profile/photo", {
+        method: "POST",
+        body: JSON.stringify(body),
+        csrfRealm: "TENANT",
+      }),
+    deleteProfilePhoto: () =>
+      this.rawRequest<WorkspaceProfileResponse>("/tenant/profile/photo", {
+        method: "DELETE",
+        csrfRealm: "TENANT",
+      }),
+
+    getPreferences: () => this.rawRequest<WorkspacePreferencesDto>("/tenant/preferences"),
+    updatePreferences: (body: Partial<WorkspacePreferencesDto> & { expectedVersion?: number }) =>
+      this.rawRequest<WorkspacePreferencesDto>("/tenant/preferences", {
+        method: "PUT",
+        body: JSON.stringify(body),
+        csrfRealm: "TENANT",
+      }),
+    resetPreferences: () =>
+      this.rawRequest<WorkspacePreferencesDto>("/tenant/preferences/reset", {
+        method: "POST",
+        body: JSON.stringify({}),
+        csrfRealm: "TENANT",
+      }),
+
+    listActivity: (query?: {
+      type?: "ALL" | "AUTH" | "TASK" | "CALENDAR" | "NOTES" | "PROFILE" | "CONTEXT";
+      from?: string;
+      to?: string;
+      page?: number;
+      pageSize?: number;
+    }) =>
+      this.rawRequest<PaginatedResult<WorkspaceActivityItem>>(
+        `/tenant/activity${this.buildQs(query)}`,
+      ),
   };
 }

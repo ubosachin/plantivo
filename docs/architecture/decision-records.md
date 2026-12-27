@@ -74,3 +74,28 @@
 
 - **Decision:** Persist daily tenant consumption in `platform.usage_snapshots`, sweep expiring trials/subscriptions/high-utilization alerts idempotently via `pgboss` `platform-notifications` queue (`uq_platform_notifications_dedup`), and export real CSV (with formula-injection escaping) and OpenXML `.xlsx` workbooks through `@plantivo/tenancy` scoped storage.
 - **Rationale:** Ensures every chart, alert badge, and operational report reflects verifiable PostgreSQL state without external runtime dependencies or spreadsheet CSV injection risk.
+
+## ADR-016: Session-Bound Authorized Plant Context Over Client-Only Filters (Phase 4)
+
+- **Decision:** Store `active_plant_id` directly on `identity.sessions` with composite FK enforcement (`tenant_id`, `active_company_id`, `active_plant_id`), validate selections via `POST /api/v1/tenant/context/plant`, and auto-lock single-plant operators (`operatorA1`) to their sole assigned facility while clearing incompatible plant contexts on company switch.
+- **Rationale:** Prevents client header spoofing or stale local state from exposing sibling manufacturing plant records across companies or roles.
+
+## ADR-017: Typed Server-Filtered Navigation & Widget Registries (Phase 4)
+
+- **Decision:** Maintain canonical `WORKSPACE_NAVIGATION_REGISTRY`, `WORKSPACE_QUICK_ACTIONS_REGISTRY`, and `WORKSPACE_DASHBOARD_WIDGETS` definitions in `@plantivo/contracts`, filtering against `implementationStatus`, tenant module entitlements, subscription `accessMode`, and RBAC permissions on the Express backend before sending navigation trees to `apps/web`.
+- **Rationale:** Guarantees Phase 5–10 industrial ERP sections are structurally registered for future rollout without exposing dead links, fake analytics, or unauthorized UI actions.
+
+## ADR-018: Personal Workspace User-Level RLS + Contrast-Safe Branding (Phase 4)
+
+- **Decision:** Partition all 10 `workspace.*` tables by `tenant_id`, `company_id`/`plant_id` where applicable, and `user_id`/`owner_user_id` under PostgreSQL `FORCE ROW LEVEL SECURITY` while denying `plantivo_platform_api` schema access; validate tenant theme brand colors dynamically through WCAG contrast thresholds (`resolveSafeTenantCssVariables`).
+- **Rationale:** Guarantees sibling employees inside the same company cannot query each other's personal notes, tasks, events, notifications, or private profile photos, while tenant branding can never render unreadable UI controls.
+
+## ADR-019: Date-Only Calendar Semantics vs Timezone-Aware Instants (Phase 4)
+
+- **Decision:** Represent all-day calendar events (`all_day = true`) strictly using calendar-only `YYYY-MM-DD` bounds (`start_date`, `end_date`), while timed events (`all_day = false`) persist UTC instants (`starts_at`, `ends_at`) alongside IANA `timezone` and compute reminders monotonically relative to event start.
+- **Rationale:** Prevents timezone-crossing off-by-one shifts on all-day company holidays/schedules while maintaining accurate instant reminders in the user's configured timezone.
+
+## ADR-020: Deduplicated Worker Workspace Reminders & Private Object Ownership (Phase 4)
+
+- **Decision:** Sweep due `workspace.reminders` entries inside `workspace.process_due_workspace_reminders_sweep()` via `pg-boss` `workspace-reminders`, suppress pending reminders atomically upon task completion/cancellation/archival, deduplicate `workspace.notifications` per `(tenant_id, user_id, deduplication_key)`, and isolate profile photos under `tenants/{tenantId}/avatars/{userId}/` with magic-byte validation.
+- **Rationale:** Ensures worker restarts never duplicate user alerts, cancelled tasks never fire stale notifications, and user-uploaded avatar binaries remain inaccessible across tenant and user boundaries.

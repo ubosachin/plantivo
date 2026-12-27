@@ -336,6 +336,7 @@ export const sessions = identitySchema.table(
     authenticationRealm: text("authentication_realm").notNull(),
     tenantId: uuid("tenant_id").references(() => tenants.id, { onDelete: "restrict" }),
     activeCompanyId: uuid("active_company_id"),
+    activePlantId: uuid("active_plant_id"),
     platformMembershipId: uuid("platform_membership_id"),
     sessionTokenHash: text("session_token_hash").notNull(),
     csrfTokenHash: text("csrf_token_hash").notNull(),
@@ -370,6 +371,11 @@ export const sessions = identitySchema.table(
       name: "fk_identity_sessions_tenant_company",
     }).onDelete("restrict"),
     foreignKey({
+      columns: [t.tenantId, t.activeCompanyId, t.activePlantId],
+      foreignColumns: [plants.tenantId, plants.companyId, plants.id],
+      name: "fk_identity_sessions_tenant_company_plant",
+    }).onDelete("restrict"),
+    foreignKey({
       columns: [t.platformMembershipId, t.userId],
       foreignColumns: [platformMemberships.id, platformMemberships.userId],
       name: "fk_identity_sessions_platform_membership",
@@ -386,6 +392,10 @@ export const sessions = identitySchema.table(
         OR
         (${t.authenticationRealm} = 'TENANT' AND ${t.tenantId} IS NOT NULL AND ${t.platformMembershipId} IS NULL)
       `,
+    ),
+    check(
+      "chk_identity_sessions_plant_scope",
+      sql`${t.activePlantId} IS NULL OR (${t.authenticationRealm} = 'TENANT' AND ${t.tenantId} IS NOT NULL AND ${t.activeCompanyId} IS NOT NULL)`,
     ),
     check(
       "chk_identity_sessions_expiry_order",

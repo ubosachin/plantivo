@@ -11,3 +11,5 @@ export * from "./components/table.js";
 export * from "./components/data-table.js";
 export * from "./components/auth.js";
 export * from "./components/console-primitives.js";
+export * from "./components/enterprise-forms.js";
+export * from "./components/workspace-primitives.js";

@@ -42,6 +42,8 @@ export interface WorkerRuntimeHandle {
   ) => Promise<{ skippedDuplicate: boolean; tenantId: string | null }>;
   processAuthEmailJob: (deliveryId: string, requestId?: string) => Promise<EmailDeliveryResult>;
   runPlatformNotificationSweep: () => Promise<number>;
+  runWorkspaceReminderSweep: () => Promise<number>;
+  runWorkspaceCleanup: (retentionDays?: number) => Promise<number>;
   runAuthCleanup: () => Promise<void>;
   stop: () => Promise<void>;
 }
@@ -224,12 +226,28 @@ export async function createWorkerRuntime(options: {
   await boss.start();
   await recordHeartbeat("running");
   await boss.createQueue("platform-notifications").catch(() => undefined);
+  await boss.createQueue("workspace-reminders").catch(() => undefined);
 
   async function runPlatformNotificationSweep(): Promise<number> {
     const res = await pool.query<{ inserted_count: number }>(
       `SELECT platform.generate_platform_notifications_sweep() AS inserted_count`,
     );
     return Number(res.rows[0]?.inserted_count ?? 0);
+  }
+
+  async function runWorkspaceReminderSweep(): Promise<number> {
+    const res = await pool.query<{ inserted_count: number }>(
+      `SELECT workspace.process_due_workspace_reminders_sweep() AS inserted_count`,
+    );
+    return Number(res.rows[0]?.inserted_count ?? 0);
+  }
+
+  async function runWorkspaceCleanup(retentionDays = 90): Promise<number> {
+    const res = await pool.query<{ deleted_count: number }>(
+      `SELECT workspace.cleanup_old_workspace_artifacts($1) AS deleted_count`,
+      [retentionDays],
+    );
+    return Number(res.rows[0]?.deleted_count ?? 0);
   }
 
   await boss.work<TenantVerificationJobPayload>(
@@ -274,6 +292,23 @@ export async function createWorkerRuntime(options: {
     },
   );
 
+  await boss.work<Record<string, unknown>>(
+    "workspace-reminders",
+    async (jobs: Job<Record<string, unknown>>[]) => {
+      for (const job of jobs) {
+        const insertedCount = await runWorkspaceReminderSweep();
+        logger.info({ jobId: job.id, insertedCount }, "Processed workspace-reminders sweep");
+      }
+    },
+  );
+
+  await boss.schedule("workspace-reminders", "* * * * *", {}).catch((err: unknown) => {
+    logger.warn(
+      { errorMessage: err instanceof Error ? err.message : String(err) },
+      "Failed to schedule recurring workspace-reminders sweep",
+    );
+  });
+
   await boss.work<Record<string, unknown>>("system-heartbeat", async (jobs) => {
     for (const job of jobs) {
       await recordHeartbeat("running");
@@ -300,6 +335,19 @@ export async function createWorkerRuntime(options: {
   }, config.WORKER_HEARTBEAT_INTERVAL_MS);
   interval.unref();
 
+  const reminderInterval = setInterval(
+    () => {
+      runWorkspaceReminderSweep().catch((err: unknown) => {
+        logger.warn(
+          { workerId, errorMessage: err instanceof Error ? err.message : String(err) },
+          "Workspace reminder sweep tick failed",
+        );
+      });
+    },
+    Math.max(config.WORKER_HEARTBEAT_INTERVAL_MS * 3, 15_000),
+  );
+  reminderInterval.unref();
+
   return {
     workerId,
     boss,
@@ -307,6 +355,8 @@ export async function createWorkerRuntime(options: {
     recordHeartbeat,
     processVerificationPayload,
     runPlatformNotificationSweep,
+    runWorkspaceReminderSweep,
+    runWorkspaceCleanup,
     processAuthEmailJob: (deliveryId: string, requestId?: string) =>
       processEmailDelivery({
         pool,
@@ -318,6 +368,7 @@ export async function createWorkerRuntime(options: {
     runAuthCleanup,
     stop: async () => {
       clearInterval(interval);
+      clearInterval(reminderInterval);
       await recordHeartbeat("stopped").catch(() => undefined);
       await boss.stop({ graceful: true, timeout: 5000 }).catch(() => undefined);
       await dbHandle.close().catch(() => undefined);

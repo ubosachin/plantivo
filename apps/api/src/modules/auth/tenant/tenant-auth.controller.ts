@@ -658,7 +658,11 @@ export function createTenantAuthController(params: {
       const payload: TenantMeResponse = {
         realm: "TENANT",
         userId: loaded.principal.userId,
-        displayName: loaded.principal.displayName,
+        displayName: loaded.preferredDisplayName ?? loaded.principal.displayName,
+        preferredDisplayName: loaded.preferredDisplayName,
+        avatarUrl: loaded.avatarObjectKey
+          ? `/api/v1/tenant/profile/photo/image?v=${encodeURIComponent(loaded.avatarUpdatedAt ?? "1")}`
+          : null,
         normalizedEmail: loaded.principal.normalizedEmail,
         status: "active",
         employeeCode: loaded.principal.employeeCode ?? activeCompany?.employeeCode ?? null,
@@ -674,6 +678,9 @@ export function createTenantAuthController(params: {
         branding: brandingRes.branding,
         activeCompany,
         availableCompanies,
+        activePlant: loaded.activePlant,
+        availablePlants: loaded.availablePlants,
+        consolidatedPlantViewAllowed: loaded.consolidatedPlantViewAllowed,
         roleCodes,
         permissions,
         enabledModules,

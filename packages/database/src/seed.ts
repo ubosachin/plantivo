@@ -26,6 +26,7 @@ export const SEED_IDS = {
   },
   plants: {
     plantA1: "22000000-0000-4000-8000-000000000001",
+    plantA1North: "22000000-0000-4000-8000-000000000004",
     plantA2: "22000000-0000-4000-8000-000000000002",
     plantB1: "22000000-0000-4000-8000-000000000003",
   },
@@ -446,6 +447,14 @@ export async function seedDevelopmentDatabase(connectionString?: string): Promis
         SEED_IDS.branches.branchA1,
         "PL-A1",
         "Plant A1",
+      ],
+      [
+        SEED_IDS.plants.plantA1North,
+        SEED_IDS.tenants.tenantA,
+        SEED_IDS.companies.companyA1,
+        SEED_IDS.branches.branchA1,
+        "PL-A1-N",
+        "Plant A1 North Bay",
       ],
       [
         SEED_IDS.plants.plantA2,

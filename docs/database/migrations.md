@@ -16,6 +16,8 @@
 12. `0011_phase3_worker_notification_sweep.sql`: Installs `platform.generate_platform_notifications_sweep()` for `plantivo_worker` automated trial/subscription/quota alert generation.
 13. `0012_phase3_console_invite_email_rls.sql`: Scopes `jobs.email_deliveries` insert/select policies for `plantivo_platform_api` strictly to `TENANT_INVITATION` tenant-admin invites.
 14. `0013_phase3_platform_security_summary.sql`: Installs `platform.get_platform_security_summary()` `SECURITY DEFINER` procedure to report Console security metrics without broad reads on `identity.login_restrictions`.
+15. `0014_phase4_workspace_schema.sql`: Adds `identity.sessions.active_plant_id` (with composite FK `fk_identity_sessions_tenant_company_plant` & check constraint) plus the `workspace` schema and all 10 Phase 4 tables (`user_preferences`, `dashboard_layouts`, `favorites`, `recent_pages`, `tasks`, `task_history`, `calendar_events`, `reminders`, `personal_notes`, `notifications`) with deduplication constraints and query indexes.
+16. `0015_phase4_workspace_rls_worker_grants.sql`: Enables `FORCE ROW LEVEL SECURITY` + strict user-level ownership policies on `workspace.*`, grants least-privilege access to `plantivo_api` and `plantivo_owner` (keeping `plantivo_platform_api` blocked), creates the `pgboss` `workspace-reminders` queue, and installs `workspace.process_due_workspace_reminders_sweep()` & `workspace.cleanup_old_workspace_artifacts()`.
 
 ## Existing Company-Based Data Migration (`scripts/migration/vats-to-plantivo.mjs`)
 

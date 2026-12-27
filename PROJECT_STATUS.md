@@ -1,14 +1,15 @@
 # Plantivo Project Status
 
-> **Current Phase:** Phase 2 — Authentication, Identity Management, Multi-Tenant Login & Account Security (Complete)  
-> **Last Updated:** 2026-12-27
+> **Current Phase:** Phase 4 — Customer ERP Workspace, Dynamic Dashboard, Navigation & Enterprise Design System (In Progress)  
+> **Last Updated:** 2026-12-28
 
 ## Phase Roadmap
 
 - **Phase 1 (Complete):** Multi-Tenant SaaS Foundation, PostgreSQL RLS (`FORCE ROW LEVEL SECURITY`), Least-Privilege Roles, Tenancy & Branding Resolution, Versioned Subscriptions, Entitlements, Atomic Usage Quotas, Storage Isolation, `pg-boss` Worker, Express API, Next.js Web & Console Shells, Docker/Nginx, Backup/Restore, Legacy Migration Tooling.
 - **Phase 2 (Complete):** Dual-Realm Authentication (`PLATFORM` vs `TENANT`), PostgreSQL Opaque Sessions, CSRF Synchronizer & Origin Verification, Argon2id (`19 MiB+`) + 15-Char Passphrase Policy, TOTP MFA & Single-Use Recovery Codes, Persistent Login Restrictions, White-Label & Central Multi-Tenant Login, Cross-Host Handoff, Session-Rotating Company Switching, Invitations & Activation, Encrypted Email Outbox (`pg-boss` + Nodemailer/Mailpit/Local Mailbox), CLI Bootstrap & Provisioning, Security/Devices/Login-History UIs.
-- **Phase 3 (Next):** Plantivo Console Platform Super Admin Dashboard, Tenant Provisioning UI, Plan & Subscription Management, Domain Verification Automation, Policy Management UI.
-- **Phase 4+:** Core Industrial ERP Modules (CRM, Estimation, Quotations, Sales, Engineering, Manufacturing, Procurement, Inventory, Finance, HRMS, Customer & Vendor Portals).
+- **Phase 3 (Complete):** Plantivo Console Platform Super Admin Panel (`apps/admin`), 5-Role / 34-Permission RBAC Matrix with Mandatory MFA & Reauthentication Guard, Idempotent Tenant Provisioning, Optimistic-Locked Tenant Lifecycle, Dependency-Checked Module Entitlements, Usage Monitoring, Formula-Safe Operational Reports, Platform Notification Sweep, and System Monitoring.
+- **Phase 4 (In Progress):** Customer ERP Workspace (`apps/web`), Persistent Enterprise Shell, Dynamic Navigation & Widget Registry, Company & Plant Context Integration, Personal Tasks & Kanban, Personal Calendar & Worker Reminders, Notifications, Personal Notes, Favorites, Global Search, User Profile & Photo Storage, Preferences, Light/Dark Themes & Compact Density, Help Centre, and Shared `@plantivo/ui` Tables/Forms.
+- **Phase 5+:** Core Industrial ERP Business Modules (CRM, Estimation, Quotations, Sales, Projects, Engineering, Manufacturing, Procurement, Inventory, Finance, HRMS, Customer & Vendor Portals).
 
 ## Workspace & Data Preservation Baseline
 

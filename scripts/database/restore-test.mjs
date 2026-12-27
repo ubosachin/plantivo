@@ -83,9 +83,11 @@ function runRestoreVerification() {
         'subscriptions', (SELECT count(*) FROM platform.subscriptions),
         'entitlements', (SELECT count(*) FROM platform.tenant_entitlements),
         'modules', (SELECT count(*) FROM platform.modules),
-        'foreignKeys', (SELECT count(*) FROM pg_constraint c JOIN pg_namespace n ON n.oid = c.connamespace WHERE c.contype = 'f' AND n.nspname IN ('platform','core','identity','audit','jobs')),
-        'rlsTables', (SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE c.relrowsecurity = true AND n.nspname IN ('platform','core','identity','audit','jobs')),
-        'rlsPolicies', (SELECT count(*) FROM pg_policies WHERE schemaname IN ('platform','core','identity','audit','jobs')),
+        'foreignKeys', (SELECT count(*) FROM pg_constraint c JOIN pg_namespace n ON n.oid = c.connamespace WHERE c.contype = 'f' AND n.nspname IN ('platform','core','identity','workspace','audit','jobs')),
+        'rlsTables', (SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE c.relrowsecurity = true AND n.nspname IN ('platform','core','identity','workspace','audit','jobs')),
+        'rlsPolicies', (SELECT count(*) FROM pg_policies WHERE schemaname IN ('platform','core','identity','workspace','audit','jobs')),
+        'workspaceTables', (SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE c.relkind = 'r' AND n.nspname = 'workspace'),
+        'workspaceQueue', (SELECT count(*) FROM pgboss.queue WHERE name = 'workspace-reminders'),
         'apiGrants', (SELECT count(*) FROM information_schema.role_table_grants WHERE grantee = 'plantivo_api')
       )::text`,
     );
@@ -98,6 +100,8 @@ function runRestoreVerification() {
       summary.foreignKeys < 10 ||
       summary.rlsTables < 15 ||
       summary.rlsPolicies < 15 ||
+      summary.workspaceTables < 10 ||
+      summary.workspaceQueue < 1 ||
       summary.apiGrants < 10
     ) {
       throw new Error(`Restored database validation failed: ${countsRaw}`);

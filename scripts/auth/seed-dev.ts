@@ -262,6 +262,24 @@ export async function seedDevelopmentAuthFixtures(options?: {
       );
     }
 
+    const existingOpA2 = await client.query<{ id: string }>(
+      `SELECT id FROM identity.user_role_assignments WHERE tenant_id = $1 AND tenant_membership_id = $2 LIMIT 1`,
+      [SEED_IDS.tenants.tenantA, PHASE2_SEED_IDS.tenantMemberships.operatorA2],
+    );
+    if (existingOpA2.rows.length === 0) {
+      await client.query(
+        `INSERT INTO identity.user_role_assignments (tenant_id, tenant_membership_id, role_id, scope_type, company_id, plant_id)
+         VALUES ($1, $2, $3, 'PLANT', $4, $5)`,
+        [
+          SEED_IDS.tenants.tenantA,
+          PHASE2_SEED_IDS.tenantMemberships.operatorA2,
+          SEED_IDS.roles.plantOperatorA1,
+          SEED_IDS.companies.companyA2,
+          SEED_IDS.plants.plantA2,
+        ],
+      );
+    }
+
     // Employee Identifiers (including intentional identical code 'EMP-SHARED-01' across Company A2 and Company B1)
     const empIdentifiers = [
       [

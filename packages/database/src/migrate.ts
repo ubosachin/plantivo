@@ -13,6 +13,7 @@ import * as schema from "./schema/index.js";
 const PRE_MIGRATION_SCHEMAS = [
   "drizzle",
   "pgboss",
+  "workspace",
   "billing",
   "sales",
   "engineering",

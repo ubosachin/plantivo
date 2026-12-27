@@ -2,7 +2,12 @@ import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 
-import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import type { ServerConfig } from "@plantivo/config/server";
 import type {
@@ -24,9 +29,40 @@ export class StorageSecurityError extends Error {
   }
 }
 
+export function validateImageMagicBytes(
+  body: Buffer,
+  contentType: "image/png" | "image/jpeg" | "image/webp",
+): boolean {
+  if (contentType === "image/png") {
+    return (
+      body.byteLength >= 8 &&
+      body[0] === 0x89 &&
+      body[1] === 0x50 &&
+      body[2] === 0x4e &&
+      body[3] === 0x47 &&
+      body[4] === 0x0d &&
+      body[5] === 0x0a &&
+      body[6] === 0x1a &&
+      body[7] === 0x0a
+    );
+  }
+  if (contentType === "image/jpeg") {
+    return body.byteLength >= 3 && body[0] === 0xff && body[1] === 0xd8 && body[2] === 0xff;
+  }
+  if (contentType === "image/webp") {
+    return (
+      body.byteLength >= 12 &&
+      body.subarray(0, 4).toString("ascii") === "RIFF" &&
+      body.subarray(8, 12).toString("ascii") === "WEBP"
+    );
+  }
+  return false;
+}
+
 export function buildTenantObjectKey(params: {
   tenantId: string;
   companyId: string | null;
+  userId?: string | null | undefined;
   category: StorageCategory;
   fileName: string;
 }): string {
@@ -35,6 +71,15 @@ export function buildTenantObjectKey(params: {
 
   if (params.category === "branding") {
     return `tenants/${params.tenantId}/branding/${objectId}`;
+  }
+  if (params.category === "avatars") {
+    if (!params.userId) {
+      throw new StorageSecurityError(
+        "STORAGE_ACCESS_DENIED",
+        "userId is required for profile avatar storage.",
+      );
+    }
+    return `tenants/${params.tenantId}/avatars/${params.userId}/${objectId}`;
   }
   if (params.category === "exports") {
     return `tenants/${params.tenantId}/exports/${objectId}`;
@@ -52,6 +97,7 @@ export function assertObjectOwnership(params: {
   objectKey: string;
   tenantId: string;
   companyId: string | null;
+  expectedUserId?: string | null | undefined;
 }): void {
   if (params.objectKey.includes("..") || params.objectKey.startsWith("/")) {
     throw new StorageSecurityError("STORAGE_ACCESS_DENIED", "Invalid storage object key path.");
@@ -73,6 +119,17 @@ export function assertObjectOwnership(params: {
       throw new StorageSecurityError(
         "STORAGE_ACCESS_DENIED",
         "Cross-company storage object access is denied.",
+      );
+    }
+  }
+
+  const avatarPrefixMatch = /^tenants\/[^/]+\/avatars\/([0-9a-f-]{36})\//i.exec(params.objectKey);
+  if (avatarPrefixMatch) {
+    const keyUserId = avatarPrefixMatch[1];
+    if (!params.expectedUserId || params.expectedUserId !== keyUserId) {
+      throw new StorageSecurityError(
+        "STORAGE_ACCESS_DENIED",
+        "Cross-user profile object access is denied.",
       );
     }
   }
@@ -140,6 +197,7 @@ export function verifySignedDownloadToken(params: {
     objectKey: payload.objectKey,
     tenantId: params.expectedTenantId,
     companyId: params.expectedCompanyId,
+    expectedUserId: payload.userId,
   });
 
   return payload;
@@ -150,6 +208,7 @@ export interface TenantStorageAdapter {
   putObject(params: {
     tenantId: string;
     companyId: string | null;
+    userId?: string | null | undefined;
     category: StorageCategory;
     fileName: string;
     contentType: string;
@@ -158,6 +217,7 @@ export interface TenantStorageAdapter {
   createAuthorizedDownloadUrl(params: {
     tenantId: string;
     companyId: string | null;
+    userId?: string | null | undefined;
     objectKey: string;
     ttlSeconds?: number;
   }): Promise<string>;
@@ -165,7 +225,20 @@ export interface TenantStorageAdapter {
     token: string;
     expectedTenantId: string;
     expectedCompanyId: string | null;
+    expectedUserId?: string | null | undefined;
   }): Promise<Buffer>;
+  readObjectDirect(params: {
+    objectKey: string;
+    expectedTenantId: string;
+    expectedCompanyId: string | null;
+    expectedUserId?: string | null | undefined;
+  }): Promise<Buffer>;
+  deleteObject(params: {
+    objectKey: string;
+    tenantId: string;
+    companyId: string | null;
+    userId?: string | null | undefined;
+  }): Promise<void>;
 }
 
 export class LocalTenantStorageAdapter implements TenantStorageAdapter {
@@ -194,6 +267,7 @@ export class LocalTenantStorageAdapter implements TenantStorageAdapter {
   async putObject(params: {
     tenantId: string;
     companyId: string | null;
+    userId?: string | null | undefined;
     category: StorageCategory;
     fileName: string;
     contentType: string;
@@ -209,6 +283,7 @@ export class LocalTenantStorageAdapter implements TenantStorageAdapter {
     const parsed = storageUploadValidationSchema.safeParse({
       tenantId: params.tenantId,
       companyId: params.companyId,
+      userId: params.userId ?? null,
       category: params.category,
       fileName: params.fileName,
       contentType: params.contentType,
@@ -224,6 +299,7 @@ export class LocalTenantStorageAdapter implements TenantStorageAdapter {
     const objectKey = buildTenantObjectKey({
       tenantId: params.tenantId,
       companyId: params.companyId,
+      userId: params.userId,
       category: params.category,
       fileName: params.fileName,
     });
@@ -231,6 +307,7 @@ export class LocalTenantStorageAdapter implements TenantStorageAdapter {
       objectKey,
       tenantId: params.tenantId,
       companyId: params.companyId,
+      expectedUserId: params.userId,
     });
 
     const fullPath = this.resolveSafeDiskPath(objectKey);
@@ -240,6 +317,7 @@ export class LocalTenantStorageAdapter implements TenantStorageAdapter {
     return {
       tenantId: params.tenantId,
       companyId: params.companyId,
+      userId: params.userId ?? null,
       category: params.category,
       objectKey,
       contentType: params.contentType,
@@ -250,6 +328,7 @@ export class LocalTenantStorageAdapter implements TenantStorageAdapter {
   async createAuthorizedDownloadUrl(params: {
     tenantId: string;
     companyId: string | null;
+    userId?: string | null | undefined;
     objectKey: string;
     ttlSeconds?: number;
   }): Promise<string> {
@@ -257,12 +336,14 @@ export class LocalTenantStorageAdapter implements TenantStorageAdapter {
       objectKey: params.objectKey,
       tenantId: params.tenantId,
       companyId: params.companyId,
+      expectedUserId: params.userId,
     });
 
     const token = createSignedDownloadToken(
       {
         tenantId: params.tenantId,
         companyId: params.companyId,
+        userId: params.userId ?? null,
         objectKey: params.objectKey,
       },
       this.signingSecret,
@@ -275,6 +356,7 @@ export class LocalTenantStorageAdapter implements TenantStorageAdapter {
     token: string;
     expectedTenantId: string;
     expectedCompanyId: string | null;
+    expectedUserId?: string | null | undefined;
   }): Promise<Buffer> {
     const payload = verifySignedDownloadToken({
       token: params.token,
@@ -282,9 +364,47 @@ export class LocalTenantStorageAdapter implements TenantStorageAdapter {
       expectedCompanyId: params.expectedCompanyId,
       signingSecret: this.signingSecret,
     });
+    assertObjectOwnership({
+      objectKey: payload.objectKey,
+      tenantId: params.expectedTenantId,
+      companyId: params.expectedCompanyId,
+      expectedUserId: params.expectedUserId ?? payload.userId,
+    });
 
     const fullPath = this.resolveSafeDiskPath(payload.objectKey);
     return fs.readFile(fullPath);
+  }
+
+  async readObjectDirect(params: {
+    objectKey: string;
+    expectedTenantId: string;
+    expectedCompanyId: string | null;
+    expectedUserId?: string | null | undefined;
+  }): Promise<Buffer> {
+    assertObjectOwnership({
+      objectKey: params.objectKey,
+      tenantId: params.expectedTenantId,
+      companyId: params.expectedCompanyId,
+      expectedUserId: params.expectedUserId,
+    });
+    const fullPath = this.resolveSafeDiskPath(params.objectKey);
+    return fs.readFile(fullPath);
+  }
+
+  async deleteObject(params: {
+    objectKey: string;
+    tenantId: string;
+    companyId: string | null;
+    userId?: string | null | undefined;
+  }): Promise<void> {
+    assertObjectOwnership({
+      objectKey: params.objectKey,
+      tenantId: params.tenantId,
+      companyId: params.companyId,
+      expectedUserId: params.userId,
+    });
+    const fullPath = this.resolveSafeDiskPath(params.objectKey);
+    await fs.rm(fullPath, { force: true });
   }
 }
 
@@ -319,6 +439,7 @@ export class S3TenantStorageAdapter implements TenantStorageAdapter {
   async putObject(params: {
     tenantId: string;
     companyId: string | null;
+    userId?: string | null | undefined;
     category: StorageCategory;
     fileName: string;
     contentType: string;
@@ -334,6 +455,7 @@ export class S3TenantStorageAdapter implements TenantStorageAdapter {
     const parsed = storageUploadValidationSchema.safeParse({
       tenantId: params.tenantId,
       companyId: params.companyId,
+      userId: params.userId ?? null,
       category: params.category,
       fileName: params.fileName,
       contentType: params.contentType,
@@ -349,6 +471,7 @@ export class S3TenantStorageAdapter implements TenantStorageAdapter {
     const objectKey = buildTenantObjectKey({
       tenantId: params.tenantId,
       companyId: params.companyId,
+      userId: params.userId,
       category: params.category,
       fileName: params.fileName,
     });
@@ -356,6 +479,7 @@ export class S3TenantStorageAdapter implements TenantStorageAdapter {
       objectKey,
       tenantId: params.tenantId,
       companyId: params.companyId,
+      expectedUserId: params.userId,
     });
 
     await this.client.send(
@@ -370,6 +494,7 @@ export class S3TenantStorageAdapter implements TenantStorageAdapter {
     return {
       tenantId: params.tenantId,
       companyId: params.companyId,
+      userId: params.userId ?? null,
       category: params.category,
       objectKey,
       contentType: params.contentType,
@@ -380,6 +505,7 @@ export class S3TenantStorageAdapter implements TenantStorageAdapter {
   async createAuthorizedDownloadUrl(params: {
     tenantId: string;
     companyId: string | null;
+    userId?: string | null | undefined;
     objectKey: string;
     ttlSeconds?: number;
   }): Promise<string> {
@@ -387,6 +513,7 @@ export class S3TenantStorageAdapter implements TenantStorageAdapter {
       objectKey: params.objectKey,
       tenantId: params.tenantId,
       companyId: params.companyId,
+      expectedUserId: params.userId,
     });
 
     return getSignedUrl(
@@ -403,6 +530,51 @@ export class S3TenantStorageAdapter implements TenantStorageAdapter {
     throw new StorageSecurityError(
       "STORAGE_ACCESS_DENIED",
       "Direct S3 proxy read is disabled; use authorized presigned download URL.",
+    );
+  }
+
+  async readObjectDirect(params: {
+    objectKey: string;
+    expectedTenantId: string;
+    expectedCompanyId: string | null;
+    expectedUserId?: string | null | undefined;
+  }): Promise<Buffer> {
+    assertObjectOwnership({
+      objectKey: params.objectKey,
+      tenantId: params.expectedTenantId,
+      companyId: params.expectedCompanyId,
+      expectedUserId: params.expectedUserId,
+    });
+    const out = await this.client.send(
+      new GetObjectCommand({
+        Bucket: this.bucket,
+        Key: params.objectKey,
+      }),
+    );
+    if (!out.Body) {
+      throw new StorageSecurityError("STORAGE_ACCESS_DENIED", "Storage object payload missing.");
+    }
+    const bytes = await out.Body.transformToByteArray();
+    return Buffer.from(bytes);
+  }
+
+  async deleteObject(params: {
+    objectKey: string;
+    tenantId: string;
+    companyId: string | null;
+    userId?: string | null | undefined;
+  }): Promise<void> {
+    assertObjectOwnership({
+      objectKey: params.objectKey,
+      tenantId: params.tenantId,
+      companyId: params.companyId,
+      expectedUserId: params.userId,
+    });
+    await this.client.send(
+      new DeleteObjectCommand({
+        Bucket: this.bucket,
+        Key: params.objectKey,
+      }),
     );
   }
 }

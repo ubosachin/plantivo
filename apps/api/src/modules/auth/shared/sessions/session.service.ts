@@ -3,6 +3,7 @@ import type {
   AuthenticatedPrincipal,
   AuthenticationLevel,
   AuthenticationRealm,
+  AuthorizedPlantOption,
   MembershipContext,
   PlatformPrincipal,
   PlatformRole,
@@ -399,6 +400,12 @@ export interface LoadedTenantSession {
   tenantDisplayName: string;
   tenantStatus: string;
   tenantTimezone: string;
+  preferredDisplayName: string | null;
+  avatarObjectKey: string | null;
+  avatarUpdatedAt: string | null;
+  activePlant: AuthorizedPlantOption | null;
+  availablePlants: AuthorizedPlantOption[];
+  consolidatedPlantViewAllowed: boolean;
   lastLoginAt: string | null;
   passwordChangedAt: string | null;
   mustChangePassword: boolean;
@@ -654,17 +661,102 @@ export async function resolveTenantSessionFromRequest(params: {
         }
       }
 
+      const plantRes = row.active_company_id
+        ? await client.query<{
+            id: string;
+            company_id: string;
+            plant_code: string;
+            name: string;
+            branch_id: string | null;
+            branch_code: string | null;
+            branch_name: string | null;
+            status: "active" | "inactive";
+          }>(
+            `SELECT p.id, p.company_id, p.plant_code, p.name, p.branch_id,
+                    b.branch_code, b.name AS branch_name, p.status
+             FROM core.plants p
+             LEFT JOIN core.branches b ON b.tenant_id = p.tenant_id AND b.company_id = p.company_id AND b.id = p.branch_id
+             WHERE p.tenant_id = $1 AND p.company_id = $2 AND p.status = 'active'
+             ORDER BY p.plant_code ASC`,
+            [row.tenant_id, row.active_company_id],
+          )
+        : { rows: [] };
+
+      const sessPlantRes = await client.query<{ active_plant_id: string | null }>(
+        `SELECT active_plant_id FROM identity.sessions WHERE id = $1 LIMIT 1`,
+        [row.session_id],
+      );
+      const sessionPlantId = sessPlantRes.rows[0]?.active_plant_id ?? null;
+
+      const rolesArr = Array.from(roleMap.values());
+      const hasBroadPlantAccess =
+        tm.membership_type === "OWNER" ||
+        tm.membership_type === "ADMIN" ||
+        rolesArr.some(
+          (ra) =>
+            ra.scopeType === "TENANT" ||
+            (ra.scopeType === "COMPANY" && ra.companyId === row.active_company_id),
+        );
+
+      const explicitPlantIds = new Set<string>(
+        rolesArr
+          .filter(
+            (ra) =>
+              ra.scopeType === "PLANT" &&
+              ra.plantId &&
+              (!row.active_company_id || ra.companyId === row.active_company_id),
+          )
+          .map((ra) => ra.plantId!),
+      );
+
+      const allCompanyPlants: AuthorizedPlantOption[] = plantRes.rows.map((p) => ({
+        plantId: p.id,
+        companyId: p.company_id,
+        plantCode: p.plant_code,
+        name: p.name,
+        branchId: p.branch_id,
+        branchCode: p.branch_code,
+        branchName: p.branch_name,
+        status: p.status,
+      }));
+
+      const availablePlants = hasBroadPlantAccess
+        ? allCompanyPlants
+        : allCompanyPlants.filter((p) => explicitPlantIds.has(p.plantId));
+      const consolidatedPlantViewAllowed = hasBroadPlantAccess;
+
       let activePlantId: string | null = null;
-      for (const ra of roleMap.values()) {
-        if (
-          ra.scopeType === "PLANT" &&
-          ra.plantId &&
-          (!row.active_company_id || ra.companyId === row.active_company_id)
-        ) {
-          activePlantId = ra.plantId;
-          break;
+      let activePlant: AuthorizedPlantOption | null = null;
+      if (sessionPlantId) {
+        const matched = availablePlants.find((p) => p.plantId === sessionPlantId);
+        if (matched) {
+          activePlantId = matched.plantId;
+          activePlant = matched;
+        } else {
+          await client.query(
+            `UPDATE identity.sessions SET active_plant_id = NULL, updated_at = now()
+             WHERE id = $1 AND user_id = $2 AND tenant_id = $3`,
+            [row.session_id, row.user_id, row.tenant_id],
+          );
         }
       }
+      if (!activePlantId && availablePlants.length === 1 && !consolidatedPlantViewAllowed) {
+        activePlant = availablePlants[0] ?? null;
+        activePlantId = activePlant?.plantId ?? null;
+      }
+
+      const prefProfileRes = await client.query<{
+        preferred_display_name: string | null;
+        avatar_object_key: string | null;
+        updated_at: Date;
+      }>(
+        `SELECT preferred_display_name, avatar_object_key, updated_at
+         FROM workspace.user_preferences
+         WHERE tenant_id = $1 AND user_id = $2
+         LIMIT 1`,
+        [row.tenant_id, row.user_id],
+      );
+      const prefProfile = prefProfileRes.rows[0];
 
       let employeeCode: string | null = null;
       if (row.active_company_id) {
@@ -774,6 +866,14 @@ export async function resolveTenantSessionFromRequest(params: {
         tenantDisplayName: row.tenant_display_name,
         tenantStatus: row.tenant_status,
         tenantTimezone: row.tenant_timezone,
+        preferredDisplayName: prefProfile?.preferred_display_name ?? null,
+        avatarObjectKey: prefProfile?.avatar_object_key ?? null,
+        avatarUpdatedAt: prefProfile?.updated_at
+          ? new Date(prefProfile.updated_at).toISOString()
+          : null,
+        activePlant,
+        availablePlants,
+        consolidatedPlantViewAllowed,
         lastLoginAt: row.last_login_at ? new Date(row.last_login_at).toISOString() : null,
         passwordChangedAt: row.password_changed_at
           ? new Date(row.password_changed_at).toISOString()
