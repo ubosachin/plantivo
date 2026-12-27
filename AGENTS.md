@@ -1,0 +1,44 @@
+# Plantivo Engineering & AI Agent Rules (`AGENTS.md`)
+
+> **MANDATORY PRE-FLIGHT REQUIREMENT:** Every future developer and AI agent MUST read `AGENTS.md` and `PROJECT_STATUS.md` before modifying any file in this repository.
+
+## Product Identity
+
+- **Product Name:** Plantivo (`PLANTIVO`)
+- **Tagline:** _One Platform. Every Operation._
+- **Category:** Commercial Multi-Tenant Industrial ERP & Business Management SaaS Platform
+- **Customer Boundary:** VATS Group is the first intended commercial customer of Plantivo. Never hardcode customer-specific business rules, company names, pricing, or workflows into the core platform.
+
+## Permanent Architecture & Stack Rules
+
+1. **Technology Stack (Immutable without ADR):**
+   - Frontend: Next.js App Router, React, TypeScript, Tailwind CSS, shadcn/ui-aligned primitives (`@plantivo/ui`), Lucide React, TanStack Query, TanStack Table, React Hook Form, Zod.
+   - Backend: Node.js (`>=22.0.0`, standardized on `22.22.0` LTS), Express.js, TypeScript, REST `/api/v1`, OpenAPI, Swagger UI.
+   - Database: PostgreSQL 15+, Drizzle ORM, Drizzle Kit, `node-postgres` (`pg`), parameterized SQL.
+   - Background Worker: `pg-boss` backed by PostgreSQL (`apps/worker`).
+   - Storage: Tenant-scoped object storage adapter (`STORAGE_DRIVER=local` for dev, AWS S3 for cloud).
+   - Testing: Vitest (unit + real PostgreSQL integration), Supertest, Playwright E2E.
+   - Prohibited Technologies: Do NOT introduce NestJS, Prisma, MongoDB, Firebase, Redis, Kubernetes, Microservices, JWT authentication, per-tenant physical databases by default, customer-specific code forks, or Next.js API routes for ERP business logic.
+
+2. **TypeScript & Code Quality:**
+   - All packages and apps enforce TypeScript strict flags (`strict`, `noImplicitAny`, `strictNullChecks`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, `noFallthroughCasesInSwitch`, `forceConsistentCasingInFileNames`, `useUnknownInCatchVariables`).
+   - Avoid `any`. Validate external inputs at runtime with `@plantivo/validation` (Zod).
+   - Respect strict package boundaries: frontend apps (`apps/web`, `apps/admin`) must NEVER import `@plantivo/database`, server-only configs, authorization/entitlement DB services, worker internals, or database drivers.
+
+3. **Multi-Tenancy, Company Isolation & Security:**
+   - Never equate `tenant_id` with `company_id`; one tenant may own multiple legal companies.
+   - Preserve fail-closed PostgreSQL Row-Level Security (`core.current_tenant_id()`, `core.current_company_id()`, `core.current_user_id()`, `core.current_plant_id()`).
+   - Always execute tenant-scoped SQL inside `withTenantTransaction` on a single checked-out `PoolClient`; never issue standalone pool queries inside a tenant transaction.
+   - Enforce both module entitlement (`@plantivo/entitlements`) AND scoped user permission (`@plantivo/authorization`) independently. Never rely solely on frontend UI checks or hostname matches for authorization.
+   - Keep platform administration (`apps/admin`, `plantivo_platform_api`, `platform.platform_memberships`, `audit.platform_audit_logs`) strictly separated from customer business records and tenant roles.
+   - Maintain append-only audit history (`audit.platform_audit_logs` and `audit.tenant_audit_logs`). Never log passwords, secrets, tokens, or connection credentials.
+
+4. **Database Migrations & Data Preservation:**
+   - Never drop, reset, or rename existing physical databases or legacy `vats_*` databases/roles automatically.
+   - Preserve existing migration history; introduce additive Drizzle migrations only.
+   - Wrap critical multi-step business mutations and quota checks in atomic PostgreSQL transactions.
+
+5. **Phase Discipline & Verification:**
+   - Follow phase-wise development (`docs/phases/`). Do not implement unscheduled future-phase modules without explicit authorization.
+   - Write automated unit, real-PostgreSQL integration (testing both authorized and unauthorized paths), and E2E tests for every new module.
+   - Document any new environment variables in `.env.example` and relevant docs. Never commit real `.env` files or secrets.

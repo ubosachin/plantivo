@@ -1,0 +1,104 @@
+name: Plantivo CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plantivo-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Build, Security, Isolation & E2E Verification
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: plantivo_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_postgres_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d plantivo_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      NODE_ENV: test
+      APP_ENV: test
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: ci_postgres_password
+      DATABASE_URL: postgresql://plantivo_api:plantivo_dev_api_pass@127.0.0.1:5432/plantivo_test
+      MIGRATION_DATABASE_URL: postgresql://plantivo_migrator:plantivo_dev_migrator_pass@127.0.0.1:5432/plantivo_test
+      WORKER_DATABASE_URL: postgresql://plantivo_worker:plantivo_dev_worker_pass@127.0.0.1:5432/plantivo_test
+      PLATFORM_DATABASE_URL: postgresql://plantivo_platform_api:plantivo_dev_platform_pass@127.0.0.1:5432/plantivo_test
+      TEST_DATABASE_URL: postgresql://plantivo_migrator:plantivo_dev_migrator_pass@127.0.0.1:5432/plantivo_test
+      TEST_API_DATABASE_URL: postgresql://plantivo_api:plantivo_dev_api_pass@127.0.0.1:5432/plantivo_test
+      TEST_WORKER_DATABASE_URL: postgresql://plantivo_worker:plantivo_dev_worker_pass@127.0.0.1:5432/plantivo_test
+      TEST_PLATFORM_DATABASE_URL: postgresql://plantivo_platform_api:plantivo_dev_platform_pass@127.0.0.1:5432/plantivo_test
+      STORAGE_SIGNING_SECRET: ci-test-storage-signing-secret-0123456789
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.29.0
+
+      - name: Setup Node.js from .nvmrc
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Initialize PostgreSQL roles and test database
+        run: |
+          sudo apt-get update && sudo apt-get install -y postgresql-client-15
+          psql -h 127.0.0.1 -U postgres -d plantivo_test -v ON_ERROR_STOP=1 -f infrastructure/postgres/init-roles.sql
+          psql -h 127.0.0.1 -U postgres -d plantivo_test -v ON_ERROR_STOP=1 -c "REVOKE ALL ON SCHEMA public FROM PUBLIC; GRANT CONNECT ON DATABASE plantivo_test TO plantivo_api, plantivo_worker, plantivo_platform_api, plantivo_migrator; GRANT CREATE ON DATABASE plantivo_test TO plantivo_owner, plantivo_migrator;"
+
+      - name: Run database migrations and development seed
+        run: |
+          pnpm db:migrate
+          pnpm db:seed
+          pnpm tenant:verify
+
+      - name: Check code formatting
+        run: pnpm format:check
+
+      - name: Run ESLint and boundary checks
+        run: pnpm lint
+
+      - name: Run strict TypeScript typecheck
+        run: pnpm typecheck
+
+      - name: Run unit and PostgreSQL integration tests
+        run: pnpm test
+
+      - name: Build production applications
+        run: pnpm build
+
+      - name: Install Playwright Chromium and run E2E tests
+        run: |
+          pnpm exec playwright install chromium
+          pnpm test:e2e
+
+      - name: Dependency security audit report
+        run: pnpm audit --audit-level=moderate || true

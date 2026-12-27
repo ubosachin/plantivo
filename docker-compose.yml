@@ -1,0 +1,166 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: plantivo
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:-plantivo_local_postgres_pass}
+    volumes:
+      - plantivo_pg_data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/docker-init.sh:/docker-entrypoint-initdb.d/01-init-roles.sh:ro
+    ports:
+      - "127.0.0.1:${DOCKER_POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d plantivo"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - plantivo_internal
+
+  migrator:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/migrator.Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${APP_DOCKER_NODE_ENV:-development}
+      APP_ENV: ${APP_ENV:-development}
+      MIGRATION_DATABASE_URL: postgresql://plantivo_migrator:${PLANTIVO_MIGRATOR_PASSWORD:-plantivo_dev_migrator_pass}@postgres:5432/plantivo
+      DATABASE_URL: postgresql://plantivo_api:${PLANTIVO_API_PASSWORD:-plantivo_dev_api_pass}@postgres:5432/plantivo
+      WORKER_DATABASE_URL: postgresql://plantivo_worker:${PLANTIVO_WORKER_PASSWORD:-plantivo_dev_worker_pass}@postgres:5432/plantivo
+      PLATFORM_DATABASE_URL: postgresql://plantivo_platform_api:${PLANTIVO_PLATFORM_PASSWORD:-plantivo_dev_platform_pass}@postgres:5432/plantivo
+      STORAGE_SIGNING_SECRET: ${STORAGE_SIGNING_SECRET:-plantivo-docker-dev-signing-secret-0123456789}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:3001,http://localhost:8080}
+    restart: "no"
+    networks:
+      - plantivo_internal
+
+  api:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api.Dockerfile
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+    environment:
+      NODE_ENV: ${APP_DOCKER_NODE_ENV:-development}
+      APP_ENV: ${APP_ENV:-development}
+      API_PORT: "4000"
+      DATABASE_URL: postgresql://plantivo_api:${PLANTIVO_API_PASSWORD:-plantivo_dev_api_pass}@postgres:5432/plantivo
+      MIGRATION_DATABASE_URL: postgresql://plantivo_migrator:${PLANTIVO_MIGRATOR_PASSWORD:-plantivo_dev_migrator_pass}@postgres:5432/plantivo
+      WORKER_DATABASE_URL: postgresql://plantivo_worker:${PLANTIVO_WORKER_PASSWORD:-plantivo_dev_worker_pass}@postgres:5432/plantivo
+      PLATFORM_DATABASE_URL: postgresql://plantivo_platform_api:${PLANTIVO_PLATFORM_PASSWORD:-plantivo_dev_platform_pass}@postgres:5432/plantivo
+      STORAGE_DRIVER: local
+      LOCAL_STORAGE_PATH: /app/storage/local
+      STORAGE_SIGNING_SECRET: ${STORAGE_SIGNING_SECRET:-plantivo-docker-dev-signing-secret-0123456789}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:3001,http://localhost:8080,http://admin.localhost:8080}
+      PLATFORM_BASE_DOMAIN: ${PLATFORM_BASE_DOMAIN:-localhost}
+      PLATFORM_ADMIN_HOST: ${PLATFORM_ADMIN_HOST:-admin.localhost}
+      TENANT_SUBDOMAINS_ENABLED: "true"
+      CUSTOM_DOMAINS_ENABLED: "false"
+      TRUSTED_PROXY_CIDRS: 127.0.0.1/32,::1/128,172.16.0.0/12,10.0.0.0/8,192.168.0.0/16
+    ports:
+      - "127.0.0.1:4000:4000"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'node -e "fetch(''http://127.0.0.1:4000/api/v1/health/live'').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - plantivo_internal
+
+  worker:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/worker.Dockerfile
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${APP_DOCKER_NODE_ENV:-development}
+      APP_ENV: ${APP_ENV:-development}
+      DATABASE_URL: postgresql://plantivo_api:${PLANTIVO_API_PASSWORD:-plantivo_dev_api_pass}@postgres:5432/plantivo
+      MIGRATION_DATABASE_URL: postgresql://plantivo_migrator:${PLANTIVO_MIGRATOR_PASSWORD:-plantivo_dev_migrator_pass}@postgres:5432/plantivo
+      WORKER_DATABASE_URL: postgresql://plantivo_worker:${PLANTIVO_WORKER_PASSWORD:-plantivo_dev_worker_pass}@postgres:5432/plantivo
+      PLATFORM_DATABASE_URL: postgresql://plantivo_platform_api:${PLANTIVO_PLATFORM_PASSWORD:-plantivo_dev_platform_pass}@postgres:5432/plantivo
+      STORAGE_SIGNING_SECRET: ${STORAGE_SIGNING_SECRET:-plantivo-docker-dev-signing-secret-0123456789}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:3001,http://localhost:8080}
+    restart: unless-stopped
+    networks:
+      - plantivo_internal
+
+  web:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/web.Dockerfile
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      API_INTERNAL_URL: http://api:4000
+      NEXT_PUBLIC_API_BASE_URL: /api/v1
+      NEXT_PUBLIC_APP_NAME: Plantivo
+      NEXT_PUBLIC_APP_ENV: ${APP_ENV:-development}
+      NEXT_PUBLIC_APP_VERSION: ${APP_VERSION:-0.1.0}
+    ports:
+      - "127.0.0.1:3000:3000"
+    restart: unless-stopped
+    networks:
+      - plantivo_internal
+
+  admin:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/admin.Dockerfile
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      API_INTERNAL_URL: http://api:4000
+      NEXT_PUBLIC_API_BASE_URL: /api/v1
+      NEXT_PUBLIC_APP_NAME: Plantivo
+      NEXT_PUBLIC_APP_ENV: ${APP_ENV:-development}
+      NEXT_PUBLIC_APP_VERSION: ${APP_VERSION:-0.1.0}
+    ports:
+      - "127.0.0.1:3001:3001"
+    restart: unless-stopped
+    networks:
+      - plantivo_internal
+
+  nginx:
+    image: nginx:1.27-alpine
+    depends_on:
+      web:
+        condition: service_started
+      admin:
+        condition: service_started
+      api:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+    volumes:
+      - ./infrastructure/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    restart: unless-stopped
+    networks:
+      - plantivo_internal
+
+volumes:
+  plantivo_pg_data:
+    driver: local
+
+networks:
+  plantivo_internal:
+    driver: bridge

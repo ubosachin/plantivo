@@ -1,0 +1,42 @@
+import type { ServerConfig } from "@plantivo/config/server";
+import type {
+  AuthenticatedPrincipal,
+  PlatformPrincipal,
+  ResolvedHostContext,
+} from "@plantivo/contracts";
+import type { Logger } from "@plantivo/logger";
+import type { Request } from "express";
+import type { Pool } from "pg";
+
+export type PrincipalResolver = (
+  req: Request,
+) =>
+  | Promise<AuthenticatedPrincipal | PlatformPrincipal | null>
+  | AuthenticatedPrincipal
+  | PlatformPrincipal
+  | null;
+
+export interface ApiDependencies {
+  config: ServerConfig;
+  logger: Logger;
+  pool: Pool;
+  enqueueVerificationJob: (payload: {
+    idempotencyKey: string;
+    note?: string | undefined;
+    tenantId: string | null;
+    requestId: string;
+  }) => Promise<string>;
+  principalResolver: PrincipalResolver;
+}
+
+declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
+  namespace Express {
+    interface Request {
+      requestId: string;
+      effectiveHost: string | null;
+      resolvedTenantHost?: ResolvedHostContext;
+      principal?: AuthenticatedPrincipal | PlatformPrincipal | null;
+    }
+  }
+}

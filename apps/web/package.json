@@ -1,0 +1,37 @@
+{
+  "name": "@plantivo/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start --port 3000",
+    "typecheck": "next typegen && tsc --noEmit"
+  },
+  "dependencies": {
+    "@hookform/resolvers": "^7.0.29",
+    "@plantivo/api-client": "workspace:*",
+    "@plantivo/config": "workspace:*",
+    "@plantivo/contracts": "workspace:*",
+    "@plantivo/ui": "workspace:*",
+    "@plantivo/validation": "workspace:*",
+    "@tanstack/react-query": "^5.108.10",
+    "@tanstack/react-table": "^8.21.3",
+    "lucide-react": "^1.96.0",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-hook-form": "^7.94.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@plantivo/typescript-config": "workspace:*",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~5.9.3"
+  }
+}

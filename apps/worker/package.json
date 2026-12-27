@@ -1,0 +1,29 @@
+{
+  "name": "@plantivo/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@plantivo/config": "workspace:*",
+    "@plantivo/contracts": "workspace:*",
+    "@plantivo/database": "workspace:*",
+    "@plantivo/logger": "workspace:*",
+    "@plantivo/validation": "workspace:*",
+    "pg": "^8.23.1",
+    "pg-boss": "^12.43.0"
+  },
+  "devDependencies": {
+    "@plantivo/typescript-config": "workspace:*",
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "tsx": "^4.23.16",
+    "typescript": "~5.9.3"
+  }
+}

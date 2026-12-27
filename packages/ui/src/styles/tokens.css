@@ -1,0 +1,19 @@
+:root {
+  --plantivo-primary: #123b36;
+  --plantivo-primary-hover: #0c302c;
+  --plantivo-accent: #14b88a;
+  --plantivo-background: #f6f8fa;
+  --plantivo-surface: #ffffff;
+  --plantivo-text-primary: #172b2a;
+  --plantivo-text-secondary: #64748b;
+  --plantivo-border: #e2e8f0;
+  --plantivo-success: #15803d;
+  --plantivo-warning: #b45309;
+  --plantivo-danger: #b91c1c;
+}
+
+body {
+  background-color: var(--plantivo-background);
+  color: var(--plantivo-text-primary);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
