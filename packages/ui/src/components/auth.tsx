@@ -8,6 +8,7 @@ import { cn } from "../lib/cn.js";
 
 import { Alert } from "./alert.js";
 import { Button } from "./button.js";
+import { PlantivoLogoIcon } from "./feedback.js";
 import { Input } from "./input.js";
 import { Label } from "./label.js";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./overlays.js";
@@ -383,6 +384,89 @@ export function ConfirmActionModal({
   );
 }
 
+export function MfaQrSetupBox({
+  qrCodeDataUri,
+  manualKey,
+  issuer,
+  accountLabel,
+  alt = "Authenticator QR code",
+  qrTestId = "mfa-qr-image",
+  manualKeyTestId = "mfa-manual-key",
+  revealButtonTestId = "mfa-reveal-secret-btn",
+}: {
+  qrCodeDataUri: string;
+  manualKey: string;
+  issuer: string;
+  accountLabel: string;
+  alt?: string | undefined;
+  qrTestId?: string | undefined;
+  manualKeyTestId?: string | undefined;
+  revealButtonTestId?: string | undefined;
+}) {
+  const [revealed, setRevealed] = React.useState(false);
+
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-lg border border-[var(--plantivo-border)] bg-slate-50 p-4">
+      <div className="relative flex size-44 items-center justify-center overflow-hidden rounded-md border border-slate-200 bg-white p-2 shadow-2xs">
+        {/* Keep raw TOTP QR data out of the screenshot/screen until user chooses Reveal */}
+        {revealed ? (
+          <img
+            src={qrCodeDataUri}
+            alt={alt}
+            className="size-full object-contain"
+            data-testid={qrTestId}
+          />
+        ) : (
+          <div
+            className="flex size-full flex-col items-center justify-center gap-2 rounded bg-slate-100/90 px-3 text-center"
+            data-testid={`${qrTestId}-masked`}
+          >
+            <KeyRound className="size-6 text-[var(--plantivo-primary)]" />
+            <span className="text-xs font-semibold text-slate-800">
+              Authenticator Secret Masked
+            </span>
+            <span className="text-[11px] leading-snug text-slate-600">
+              Reveal only when scanning with your authenticator app.
+            </span>
+          </div>
+        )}
+      </div>
+
+      <div className="flex w-full flex-col items-center gap-1.5 text-center">
+        <p className="text-xs font-medium text-slate-600">
+          {issuer} · {accountLabel}
+        </p>
+        {revealed ? (
+          <code
+            className="inline-block max-w-full break-all rounded border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs font-semibold text-slate-900 select-all"
+            data-testid={manualKeyTestId}
+          >
+            {manualKey}
+          </code>
+        ) : (
+          <code
+            className="inline-block rounded border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs font-semibold tracking-widest text-slate-700"
+            data-testid={`${manualKeyTestId}-masked`}
+          >
+            •••• •••• •••• ••••
+          </code>
+        )}
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() => setRevealed((prev) => !prev)}
+          data-testid={revealButtonTestId}
+          className="mt-1"
+        >
+          {revealed ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+          {revealed ? "Hide setup secret" : "Reveal QR & setup key"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 /**
  * Original industrial structural engineering SVG + CSS scene for Customer ERP desktop login.
  */
@@ -430,18 +514,14 @@ export function IndustrialBlueprintPanel({
       <div className="relative z-10 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div
-            className="flex size-10 items-center justify-center rounded-lg border border-white/20 bg-white/10 backdrop-blur-xs"
+            className="flex size-10 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-white backdrop-blur-xs"
             aria-hidden="true"
           >
-            <svg viewBox="0 0 24 24" className="size-5 fill-none stroke-current" strokeWidth={2}>
-              <path d="M4 20V8l8-4 8 4v12" />
-              <path d="M9 20v-7h6v7" />
-              <circle cx="12" cy="8.5" r="1.5" fill={accentColor} stroke="none" />
-            </svg>
+            <PlantivoLogoIcon accentColor={accentColor} className="size-6" />
           </div>
           <div className="flex flex-col">
             <span className="text-base font-bold tracking-wider uppercase">{brandName}</span>
-            <span className="text-[11px] font-medium text-emerald-100/80">
+            <span className="text-xs font-medium text-emerald-50/90">
               {isWhiteLabeled ? "Powered by Plantivo" : "Industrial ERP Cloud"}
             </span>
           </div>
@@ -459,16 +539,16 @@ export function IndustrialBlueprintPanel({
               </React.Fragment>
             ))}
           </h1>
-          <p className="max-w-md text-sm leading-relaxed text-emerald-100/85">{supportingText}</p>
+          <p className="max-w-md text-sm leading-relaxed text-emerald-50/90">{supportingText}</p>
         </div>
 
-        {/* Original Structural Bay / Manufacturing Line Schematic SVG */}
-        <div className="rounded-xl border border-white/15 bg-black/15 p-4 backdrop-blur-xs">
+        {/* Original Structural Bay / Overhead Crane & Workflow Schematic SVG */}
+        <div className="rounded-xl border border-white/20 bg-black/20 p-4 backdrop-blur-xs">
           <svg
-            viewBox="0 0 480 185"
+            viewBox="0 0 480 205"
             className="h-auto w-full"
             role="img"
-            aria-label="Industrial plant operations blueprint illustration"
+            aria-label="Industrial plant engineering and operations blueprint"
           >
             <defs>
               <pattern id="smallGrid" width="20" height="20" patternUnits="userSpaceOnUse">
@@ -480,77 +560,234 @@ export function IndustrialBlueprintPanel({
                 />
               </pattern>
             </defs>
-            <rect width="480" height="185" fill="url(#smallGrid)" rx="6" />
+            <rect width="480" height="205" fill="url(#smallGrid)" rx="6" />
 
-            {/* Portal Frame Structural Truss & Warehouse Bays */}
+            {/* Top Schematic Header & Reference Markers */}
+            <line
+              x1="20"
+              y1="26"
+              x2="460"
+              y2="26"
+              stroke="rgba(255,255,255,0.16)"
+              strokeWidth="0.8"
+            />
+            <text
+              x="24"
+              y="18"
+              fill={accentColor}
+              fontSize="9.5"
+              fontFamily="monospace"
+              fontWeight="600"
+            >
+              CONNECTED OPERATIONS · DESIGN TO ERECTION
+            </text>
+            <text x="386" y="18" fill="rgba(255,255,255,0.72)" fontSize="9" fontFamily="monospace">
+              PLANTIVO CAD
+            </text>
+
+            {/* Primary High-Bay Portal Truss + Secondary Shop Bay */}
             <path
-              d="M36 148 L36 62 L130 34 L224 62 L224 148"
-              fill="none"
-              stroke="rgba(255,255,255,0.65)"
+              d="M36 156 L36 66 L134 38 L232 66 L232 156"
+              fill="rgba(255,255,255,0.03)"
+              stroke="rgba(255,255,255,0.78)"
               strokeWidth="1.6"
             />
             <path
-              d="M224 72 L340 48 L444 72 L444 148"
-              fill="none"
-              stroke="rgba(255,255,255,0.45)"
+              d="M232 82 L342 56 L444 82 L444 156"
+              fill="rgba(255,255,255,0.02)"
+              stroke="rgba(255,255,255,0.55)"
               strokeWidth="1.4"
             />
-            {/* Steel Crane Girder & Cross Bracing */}
-            <line x1="36" y1="78" x2="224" y2="78" stroke={accentColor} strokeWidth="1.5" />
-            <path
-              d="M46 62 L92 78 M92 62 L130 78 M130 62 L176 78 M176 62 L214 78"
+
+            {/* Column Structural Webs & Footings */}
+            <rect x="30" y="156" width="12" height="5" fill="rgba(255,255,255,0.55)" rx="1" />
+            <rect x="226" y="156" width="12" height="5" fill="rgba(255,255,255,0.55)" rx="1" />
+            <rect x="438" y="156" width="12" height="5" fill="rgba(255,255,255,0.45)" rx="1" />
+            <line
+              x1="134"
+              y1="38"
+              x2="134"
+              y2="80"
+              stroke="rgba(255,255,255,0.38)"
+              strokeWidth="1"
+            />
+            <line
+              x1="342"
+              y1="56"
+              x2="342"
+              y2="96"
               stroke="rgba(255,255,255,0.3)"
               strokeWidth="1"
             />
-            {/* Ground Baseline */}
+
+            {/* Steel Truss Bracing */}
+            <path
+              d="M46 66 L90 80 L134 66 L178 80 L222 66"
+              fill="none"
+              stroke="rgba(255,255,255,0.35)"
+              strokeWidth="1"
+            />
+            <path
+              d="M244 82 L292 96 L342 82 L392 96 L432 82"
+              fill="none"
+              stroke="rgba(255,255,255,0.28)"
+              strokeWidth="1"
+            />
+
+            {/* Overhead Gantry Crane Beam & Trolley Assembly */}
+            <line x1="36" y1="80" x2="232" y2="80" stroke={accentColor} strokeWidth="2" />
+            <rect x="148" y="75" width="24" height="8" rx="1.5" fill={accentColor} />
+            <line x1="160" y1="83" x2="160" y2="99" stroke={accentColor} strokeWidth="1.4" />
+            <path d="M156 99 H164 L160 105 Z" fill={accentColor} />
+
+            {/* Ground Datum Slab */}
             <line
               x1="20"
-              y1="148"
+              y1="156"
               x2="460"
-              y2="148"
-              stroke="rgba(255,255,255,0.5)"
+              y2="156"
+              stroke="rgba(255,255,255,0.62)"
               strokeWidth="1.5"
             />
-            {/* Connected Operation Nodes */}
-            <circle cx="84" cy="116" r="6" fill={accentColor} />
-            <circle cx="176" cy="116" r="6" fill="rgba(255,255,255,0.85)" />
-            <circle cx="288" cy="116" r="6" fill={accentColor} />
-            <circle cx="388" cy="116" r="6" fill="rgba(255,255,255,0.85)" />
+
+            {/* Connected Workflow Stage Nodes */}
+            <circle cx="84" cy="124" r="10" fill={accentColor} fillOpacity="0.22" />
+            <circle cx="84" cy="124" r="5.5" fill={accentColor} />
+            <circle cx="182" cy="124" r="10" fill="rgba(255,255,255,0.14)" />
+            <circle cx="182" cy="124" r="5.5" fill="rgba(255,255,255,0.92)" />
+            <circle cx="290" cy="124" r="10" fill={accentColor} fillOpacity="0.22" />
+            <circle cx="290" cy="124" r="5.5" fill={accentColor} />
+            <circle cx="394" cy="124" r="10" fill="rgba(255,255,255,0.14)" />
+            <circle cx="394" cy="124" r="5.5" fill="rgba(255,255,255,0.92)" />
+
             <path
-              d="M90 116 L170 116 M182 116 L282 116 M294 116 L382 116"
+              d="M94 124 L172 124 M192 124 L280 124 M300 124 L384 124"
               stroke={accentColor}
               strokeDasharray="4 4"
-              strokeWidth="1.4"
+              strokeWidth="1.5"
             />
-            {/* Dimension Callouts */}
-            <text x="58" y="138" fill="rgba(255,255,255,0.68)" fontSize="9" fontFamily="monospace">
+
+            {/* Precision Stage Labels & Span Dimensions */}
+            <text
+              x="84"
+              y="146"
+              textAnchor="middle"
+              fill="rgba(255,255,255,0.88)"
+              fontSize="9.5"
+              fontFamily="monospace"
+              fontWeight="600"
+            >
               DESIGN
             </text>
-            <text x="148" y="138" fill="rgba(255,255,255,0.68)" fontSize="9" fontFamily="monospace">
+            <text
+              x="182"
+              y="146"
+              textAnchor="middle"
+              fill="rgba(255,255,255,0.88)"
+              fontSize="9.5"
+              fontFamily="monospace"
+              fontWeight="600"
+            >
               FABRICATION
             </text>
-            <text x="262" y="138" fill="rgba(255,255,255,0.68)" fontSize="9" fontFamily="monospace">
+            <text
+              x="290"
+              y="146"
+              textAnchor="middle"
+              fill="rgba(255,255,255,0.88)"
+              fontSize="9.5"
+              fontFamily="monospace"
+              fontWeight="600"
+            >
               DISPATCH
             </text>
-            <text x="366" y="138" fill="rgba(255,255,255,0.68)" fontSize="9" fontFamily="monospace">
+            <text
+              x="394"
+              y="146"
+              textAnchor="middle"
+              fill="rgba(255,255,255,0.88)"
+              fontSize="9.5"
+              fontFamily="monospace"
+              fontWeight="600"
+            >
               ERECTION
             </text>
-            <text x="32" y="22" fill={accentColor} fontSize="9" fontFamily="monospace">
-              ISO-REALM / TENANT-ISOLATED WORKSPACE
+
+            {/* Span Dimension Lines */}
+            <line
+              x1="36"
+              y1="176"
+              x2="232"
+              y2="176"
+              stroke="rgba(255,255,255,0.38)"
+              strokeWidth="1"
+            />
+            <line
+              x1="36"
+              y1="171"
+              x2="36"
+              y2="181"
+              stroke="rgba(255,255,255,0.48)"
+              strokeWidth="1"
+            />
+            <line
+              x1="232"
+              y1="171"
+              x2="232"
+              y2="181"
+              stroke="rgba(255,255,255,0.48)"
+              strokeWidth="1"
+            />
+            <text
+              x="134"
+              y="191"
+              textAnchor="middle"
+              fill="rgba(255,255,255,0.75)"
+              fontSize="8.5"
+              fontFamily="monospace"
+            >
+              BAY 01 · PRODUCTION
+            </text>
+
+            <line
+              x1="232"
+              y1="176"
+              x2="444"
+              y2="176"
+              stroke="rgba(255,255,255,0.3)"
+              strokeWidth="1"
+            />
+            <line
+              x1="444"
+              y1="171"
+              x2="444"
+              y2="181"
+              stroke="rgba(255,255,255,0.4)"
+              strokeWidth="1"
+            />
+            <text
+              x="338"
+              y="191"
+              textAnchor="middle"
+              fill="rgba(255,255,255,0.75)"
+              fontSize="8.5"
+              fontFamily="monospace"
+            >
+              BAY 02 · LOGISTICS &amp; SITE
             </text>
           </svg>
         </div>
       </div>
 
       {/* Footer Metadata & Optional Approved Support */}
-      <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-4 text-xs text-emerald-100/75">
+      <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/20 pt-4 text-xs text-emerald-50/90">
         <span>Enterprise Multi-Tenant Isolation</span>
         {supportEmail || supportPhone ? (
           <span>
             Support: {supportEmail ?? ""} {supportPhone ? `(${supportPhone})` : ""}
           </span>
         ) : (
-          <span>PostgreSQL RLS &amp; Verified Sessions</span>
+          <span>Verified Workspace Security</span>
         )}
       </div>
     </div>

@@ -131,7 +131,7 @@ export function CustomerLoginView() {
       }
       footer={
         <div className="flex flex-col gap-2 text-xs text-[var(--plantivo-text-secondary)]">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <Link
               href="/forgot-password"
               className="font-medium text-[var(--plantivo-primary)] hover:underline"
@@ -139,11 +139,9 @@ export function CustomerLoginView() {
             >
               Forgot password?
             </Link>
-            <Link href="/" className="hover:text-[var(--plantivo-text-primary)] hover:underline">
-              System status
-            </Link>
+            <span className="font-medium text-slate-600">Authorized accounts only</span>
           </div>
-          <p className="text-[11px] leading-relaxed">
+          <p className="text-xs leading-relaxed text-[var(--plantivo-text-secondary)]">
             Access is provisioned by your organization administrator. Use your invitation link if
             activating your account for the first time.
           </p>

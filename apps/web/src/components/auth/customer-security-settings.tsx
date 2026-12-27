@@ -16,6 +16,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogTitle,
+  MfaQrSetupBox,
   OtpInput,
   PasswordInput,
   ReauthModal,
@@ -25,7 +26,6 @@ import {
 } from "@plantivo/ui";
 import { changePasswordSchema, rawLoginPasswordSchema, totpCodeSchema } from "@plantivo/validation";
 import { KeyRound, RefreshCw, Shield, ShieldCheck, ShieldOff } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import * as React from "react";
 import { useForm } from "react-hook-form";
@@ -585,24 +585,12 @@ export function CustomerSecuritySettingsView() {
 
           {(mfaDialogMode === "setup" || mfaDialogMode === "replace_verify") && setupPayload ? (
             <form className="mt-4 flex flex-col gap-4" onSubmit={submitConfirmOtp}>
-              <div className="flex flex-col items-center gap-3 rounded-lg border border-[var(--plantivo-border)] bg-slate-50 p-4">
-                <Image
-                  src={setupPayload.qrCodeDataUri}
-                  alt="Authenticator QR code"
-                  width={160}
-                  height={160}
-                  unoptimized
-                  className="size-40 rounded bg-white p-1.5 shadow-2xs"
-                />
-                <div className="w-full text-center">
-                  <p className="text-[11px] font-medium text-[var(--plantivo-text-secondary)]">
-                    Manual entry key ({setupPayload.issuer})
-                  </p>
-                  <code className="mt-1 inline-block rounded bg-white px-2.5 py-1 font-mono text-xs font-semibold text-[var(--plantivo-text-primary)] select-all">
-                    {setupPayload.manualKey}
-                  </code>
-                </div>
-              </div>
+              <MfaQrSetupBox
+                qrCodeDataUri={setupPayload.qrCodeDataUri}
+                manualKey={setupPayload.manualKey}
+                issuer={setupPayload.issuer}
+                accountLabel={setupPayload.accountLabel}
+              />
 
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-medium text-[var(--plantivo-text-primary)]">

@@ -69,7 +69,7 @@ export function ConsoleLoginView() {
             id="console-email"
             type="email"
             autoComplete="username"
-            placeholder="operator@plantivo.io"
+            placeholder="name@company.com"
             data-testid="console-email-input"
             aria-invalid={Boolean(form.formState.errors.email)}
             {...form.register("email")}

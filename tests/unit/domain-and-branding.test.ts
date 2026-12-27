@@ -106,4 +106,26 @@ describe("Branding sanitization & fallback safety", () => {
     expect(sanitized.faviconObjectKey).toBeNull();
     expect(sanitized.loginImageObjectKey).toBe(`tenants/${tenantId}/branding/bg.png`);
   });
+
+  it("suppresses synthetic development email addresses in production mode", () => {
+    const prodSanitized = sanitizeTenantBranding(
+      {
+        displayName: "Acme Steel",
+        supportEmail: "support@demo-manufacturing.plantivo-dev.test",
+      },
+      tenantId,
+      { suppressDevEmail: true },
+    );
+    expect(prodSanitized.supportEmail).toBeNull();
+
+    const realEmailPreserved = sanitizeTenantBranding(
+      {
+        displayName: "Acme Steel",
+        supportEmail: "support@acmesteel.co.in",
+      },
+      tenantId,
+      { suppressDevEmail: true },
+    );
+    expect(realEmailPreserved.supportEmail).toBe("support@acmesteel.co.in");
+  });
 });

@@ -39,6 +39,10 @@ function sanitizeDisplayName(value: string | null | undefined, fallback: string)
   return parsed.success ? parsed.data : fallback;
 }
 
+export function isDevelopmentEmailAddress(email: string): boolean {
+  return /(@|\.)?(plantivo-dev\.test|example\.com|\.test|\.local|\.invalid)$/i.test(email.trim());
+}
+
 export function sanitizeTenantBranding(
   raw: {
     displayName?: string | null;
@@ -52,7 +56,15 @@ export function sanitizeTenantBranding(
     supportPhone?: string | null;
   },
   tenantId: string,
+  options?: { suppressDevEmail?: boolean },
 ): TenantBrandingConfig {
+  const rawSupportEmail =
+    raw.supportEmail && !/[<>]/.test(raw.supportEmail) ? raw.supportEmail.trim() : null;
+  const supportEmail =
+    rawSupportEmail && !(options?.suppressDevEmail && isDevelopmentEmailAddress(rawSupportEmail))
+      ? rawSupportEmail
+      : null;
+
   return {
     displayName: sanitizeDisplayName(raw.displayName, DEFAULT_PLANTIVO_BRANDING.displayName),
     tagline: DEFAULT_PLANTIVO_BRANDING.tagline,
@@ -62,7 +74,7 @@ export function sanitizeTenantBranding(
     primaryColor: sanitizeColor(raw.primaryColor, DEFAULT_PLANTIVO_BRANDING.primaryColor),
     secondaryColor: sanitizeColor(raw.secondaryColor, DEFAULT_PLANTIVO_BRANDING.secondaryColor),
     accentColor: sanitizeColor(raw.accentColor, DEFAULT_PLANTIVO_BRANDING.accentColor),
-    supportEmail: raw.supportEmail && !/[<>]/.test(raw.supportEmail) ? raw.supportEmail : null,
+    supportEmail,
     supportPhone: raw.supportPhone && !/[<>]/.test(raw.supportPhone) ? raw.supportPhone : null,
   };
 }
@@ -76,7 +88,7 @@ export async function resolvePublicBranding(
     | "PLATFORM_ADMIN_HOST"
     | "TENANT_SUBDOMAINS_ENABLED"
     | "CUSTOM_DOMAINS_ENABLED"
-  >,
+  > & { NODE_ENV?: string | undefined; APP_ENV?: string | undefined },
 ): Promise<PublicBrandingResponse> {
   const hostResolution = await resolveTenantFromHost(pool, rawHost, config);
   const tenant = hostResolution.tenant;
@@ -133,6 +145,8 @@ export async function resolvePublicBranding(
         };
       }
 
+      const suppressDevEmail = config.APP_ENV === "production" || config.NODE_ENV === "production";
+
       return sanitizeTenantBranding(
         {
           displayName: row.display_name,
@@ -146,6 +160,7 @@ export async function resolvePublicBranding(
           supportPhone: row.support_phone,
         },
         tenant.tenantId,
+        { suppressDevEmail },
       );
     },
   );

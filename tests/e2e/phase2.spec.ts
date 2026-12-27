@@ -151,12 +151,17 @@ test.describe("Phase 2 End-to-End Authentication, MFA, Isolation & Device Flows"
     await page.getByTestId("console-signin-submit-btn").click();
 
     await page.waitForURL("**/auth/mfa/setup");
+    await expect(page.getByTestId("console-mfa-qr-image-masked")).toBeVisible();
+    await expect(page.getByTestId("console-mfa-manual-key-masked")).toBeVisible();
+    await expect(page.getByTestId("console-mfa-manual-key")).toHaveCount(0);
+    await maybeCapture(page, "console-mfa-setup.png");
+
+    await page.getByTestId("console-mfa-reveal-secret-btn").click();
     await expect(page.getByTestId("console-mfa-qr-image")).toBeVisible();
     const manualKey =
       (await page.getByTestId("console-mfa-manual-key").textContent())?.trim() ?? "";
     expect(manualKey.length).toBeGreaterThanOrEqual(16);
     platformMfaManualKey = manualKey;
-    await maybeCapture(page, "console-mfa-setup.png");
 
     const code = generateTotp(manualKey, cfg.MFA_ISSUER);
     await fillOtpDigits(page, code);
@@ -188,6 +193,8 @@ test.describe("Phase 2 End-to-End Authentication, MFA, Isolation & Device Flows"
     await expect(page.getByTestId("auth-card-title")).toHaveText(
       "Welcome to Plantivo Demo Manufacturing",
     );
+    await expect(page.getByText(/ISO-REALM/i)).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "System status" })).toHaveCount(0);
     await maybeCapture(page, "customer-login-desktop.png");
 
     // Verify mobile viewport responsiveness & zero horizontal overflow
@@ -241,6 +248,8 @@ test.describe("Phase 2 End-to-End Authentication, MFA, Isolation & Device Flows"
 
     await page.getByTestId("org-card-SYN-TENANT-A").click();
     await page.waitForURL("**/select-company");
+    await expect(page.getByTestId("company-card-SYN-CO-A1")).toBeVisible();
+    await maybeCapture(page, "customer-select-company.png");
     await page.getByTestId("company-card-SYN-CO-A1").click();
 
     // Expect cross-host handoff onto demo-manufacturing.localhost:3000 cleanly
@@ -319,6 +328,7 @@ test.describe("Phase 2 End-to-End Authentication, MFA, Isolation & Device Flows"
     await page.goto("http://demo-manufacturing.localhost:3000/forgot-password", {
       waitUntil: "networkidle",
     });
+    await maybeCapture(page, "customer-forgot-password.png");
     await page.getByTestId("forgot-email-input").fill("operator.a1@plantivo-dev.test");
     await page.getByTestId("forgot-submit-btn").click();
     await expect(page.getByTestId("forgot-password-success")).toBeVisible();
@@ -340,6 +350,8 @@ test.describe("Phase 2 End-to-End Authentication, MFA, Isolation & Device Flows"
       { waitUntil: "networkidle" },
     );
     await page.reload({ waitUntil: "networkidle" });
+    await expect(page.getByTestId("reset-new-password")).toBeVisible();
+    await maybeCapture(page, "customer-reset-password.png");
 
     const rotated = `E2eRotated-${crypto.randomBytes(6).toString("base64url")}!9`;
     await page.getByTestId("reset-new-password").fill(rotated);
@@ -407,6 +419,8 @@ test.describe("Phase 2 End-to-End Authentication, MFA, Isolation & Device Flows"
     await page.getByTestId("activate-submit-btn").click();
 
     await page.waitForURL("**/auth/mfa/setup");
+    await expect(page.getByTestId("mfa-qr-image-masked")).toBeVisible();
+    await page.getByTestId("mfa-reveal-secret-btn").click();
     const manualKey = (await page.getByTestId("mfa-manual-key").textContent())?.trim() ?? "";
     const code = generateTotp(manualKey, cfg.MFA_ISSUER);
     await fillOtpDigits(page, code);
@@ -446,6 +460,7 @@ test.describe("Phase 2 End-to-End Authentication, MFA, Isolation & Device Flows"
 
     await page.waitForURL(/\/auth\/mfa\/(verify|setup)/);
     if (page.url().includes("/auth/mfa/setup")) {
+      await page.getByTestId("console-mfa-reveal-secret-btn").click();
       const setupKey =
         (await page.getByTestId("console-mfa-manual-key").textContent())?.trim() ?? "";
       await fillOtpDigits(page, generateTotp(setupKey, cfg.MFA_ISSUER));
@@ -454,6 +469,8 @@ test.describe("Phase 2 End-to-End Authentication, MFA, Isolation & Device Flows"
       await page.getByLabel("I have saved these recovery codes in a secure location.").check();
       await page.getByTestId("console-mfa-enrollment-continue-btn").click();
     } else {
+      await expect(page.getByText("Platform MFA verification")).toBeVisible();
+      await maybeCapture(page, "console-mfa-verify.png");
       const nextCode = generateTotp(platformMfaManualKey, cfg.MFA_ISSUER, 1);
       await fillOtpDigits(page, nextCode);
       await page.getByTestId("console-mfa-verify-submit-btn").click();

@@ -1,7 +1,6 @@
 "use client";
 
 import { Badge, PlantivoBrandMark } from "@plantivo/ui";
-import Link from "next/link";
 import * as React from "react";
 
 export function ConsoleAuthFrame({
@@ -29,18 +28,12 @@ export function ConsoleAuthFrame({
           />
           <div className="flex items-center gap-2">
             <Badge className="border-[#244462] bg-[#122437] text-[#20C69A]">Control Plane</Badge>
-            <Link
-              href="/"
-              className="text-xs text-slate-300 transition-colors hover:text-white hover:underline"
-            >
-              System Health
-            </Link>
           </div>
         </div>
       </header>
 
       {/* Centered Administrative Auth Card */}
-      <main className="mx-auto flex w-full max-w-[440px] flex-col justify-center px-4 py-10">
+      <main className="mx-auto flex w-full max-w-[440px] flex-col justify-center px-4 py-6 sm:py-10">
         <div className="rounded-xl border border-[#CBD5E1] bg-white p-6 shadow-[0_6px_24px_rgba(11,23,37,0.08)] sm:p-7">
           <div className="mb-5 flex flex-col gap-1.5 border-b border-slate-100 pb-4">
             <div className="flex items-center justify-between gap-2">
@@ -66,7 +59,7 @@ export function ConsoleAuthFrame({
         </div>
       </main>
 
-      <footer className="border-t border-slate-200 bg-white py-3 text-center text-[11px] text-slate-500">
+      <footer className="border-t border-slate-200 bg-white py-3 text-center text-xs text-slate-600">
         Authorized platform personnel only. Customer tenant accounts cannot access Plantivo Console.
       </footer>
     </div>

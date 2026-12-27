@@ -16,6 +16,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogTitle,
+  MfaQrSetupBox,
   OtpInput,
   PasswordInput,
   ReauthModal,
@@ -25,7 +26,6 @@ import {
 } from "@plantivo/ui";
 import { changePasswordSchema, rawLoginPasswordSchema, totpCodeSchema } from "@plantivo/validation";
 import { KeyRound, RefreshCw, Shield, ShieldCheck } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import * as React from "react";
 import { useForm } from "react-hook-form";
@@ -458,19 +458,13 @@ export function ConsoleSecuritySettingsView() {
 
           {mfaDialogMode === "replace_verify" && setupPayload ? (
             <form className="mt-4 flex flex-col gap-4" onSubmit={submitConfirmOtp}>
-              <div className="flex flex-col items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
-                <Image
-                  src={setupPayload.qrCodeDataUri}
-                  alt="Replacement QR code"
-                  width={160}
-                  height={160}
-                  unoptimized
-                  className="size-40 rounded bg-white p-1.5 shadow-2xs"
-                />
-                <code className="rounded bg-white px-2.5 py-1 font-mono text-xs font-semibold select-all">
-                  {setupPayload.manualKey}
-                </code>
-              </div>
+              <MfaQrSetupBox
+                qrCodeDataUri={setupPayload.qrCodeDataUri}
+                manualKey={setupPayload.manualKey}
+                issuer={setupPayload.issuer}
+                accountLabel={setupPayload.accountLabel}
+                alt="Replacement QR code"
+              />
               <OtpInput value={otpCode} onChange={setOtpCode} />
               <div className="flex justify-end gap-2">
                 <Button

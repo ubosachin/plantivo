@@ -3,7 +3,6 @@
 import type { EligibleTenantOption } from "@plantivo/contracts";
 import { Alert, Badge, LoadingIndicator, mapSafeAuthErrorMessage } from "@plantivo/ui";
 import { ArrowRight, Building2, Lock } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
@@ -89,9 +88,7 @@ export default function SelectOrganizationPage() {
           >
             Sign in with another account
           </button>
-          <Link href="/" className="text-[var(--plantivo-text-secondary)] hover:underline">
-            Status
-          </Link>
+          <span className="text-[var(--plantivo-text-secondary)]">Organization Selection</span>
         </div>
       }
     >

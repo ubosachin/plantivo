@@ -5,13 +5,13 @@ import {
   Alert,
   Button,
   LoadingIndicator,
+  MfaQrSetupBox,
   OtpInput,
   RecoveryCodesPanel,
   mapSafeAuthErrorMessage,
 } from "@plantivo/ui";
 import { totpCodeSchema } from "@plantivo/validation";
 import { ShieldCheck } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
@@ -135,28 +135,16 @@ export default function ConsoleMfaSetupPage() {
         <form className="flex flex-col gap-4" onSubmit={handleConfirm} noValidate>
           {errorMessage ? <Alert variant="danger">{errorMessage}</Alert> : null}
 
-          <div className="flex flex-col items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
-            <Image
-              src={setupPayload.qrCodeDataUri}
-              alt="Console authenticator QR code"
-              width={176}
-              height={176}
-              unoptimized
-              className="size-44 rounded bg-white p-1.5 shadow-2xs"
-              data-testid="console-mfa-qr-image"
-            />
-            <div className="w-full text-center">
-              <p className="text-[11px] font-medium text-slate-600">
-                Manual key ({setupPayload.accountLabel})
-              </p>
-              <code
-                className="mt-1 inline-block break-all rounded bg-white px-2.5 py-1 font-mono text-xs font-semibold text-slate-900 select-all"
-                data-testid="console-mfa-manual-key"
-              >
-                {setupPayload.manualKey}
-              </code>
-            </div>
-          </div>
+          <MfaQrSetupBox
+            qrCodeDataUri={setupPayload.qrCodeDataUri}
+            manualKey={setupPayload.manualKey}
+            issuer={setupPayload.issuer}
+            accountLabel={setupPayload.accountLabel}
+            alt="Console authenticator QR code"
+            qrTestId="console-mfa-qr-image"
+            manualKeyTestId="console-mfa-manual-key"
+            revealButtonTestId="console-mfa-reveal-secret-btn"
+          />
 
           <div className="flex flex-col gap-1.5">
             <label className="text-xs font-medium text-slate-900">

@@ -85,6 +85,27 @@ export function EmptyState({ title, description }: { title: string; description:
   );
 }
 
+export function PlantivoLogoIcon({
+  accentColor,
+  className,
+}: {
+  accentColor?: string | undefined;
+  className?: string | undefined;
+}) {
+  const accent = accentColor ?? "var(--plantivo-accent)";
+  return (
+    <svg viewBox="0 0 32 32" className={cn("size-5", className)} fill="none" aria-hidden="true">
+      <path
+        fill="currentColor"
+        fillRule="evenodd"
+        d="M6.5 5H21.2L25.5 9.3V15.2L21.2 19.5H11.5V27H6.5V5ZM11.5 9.6V14.9H18.9L20.7 13.1V11.4L18.9 9.6H11.5Z"
+      />
+      <rect x="13.8" y="10.8" width="4.2" height="2.9" rx="0.9" fill={accent} />
+      <path fill={accent} d="M14 22.3H25.5L22.9 27H14V22.3Z" />
+    </svg>
+  );
+}
+
 export function PlantivoBrandMark({
   title = "PLANTIVO",
   subtitle = "One Platform. Every Operation.",
@@ -105,17 +126,7 @@ export function PlantivoBrandMark({
         style={{ backgroundColor: primaryColor ?? "var(--plantivo-primary)" }}
         aria-hidden="true"
       >
-        <svg viewBox="0 0 24 24" className="size-5 fill-none stroke-current" strokeWidth={2}>
-          <path d="M4 20V8l8-4 8 4v12" />
-          <path d="M9 20v-7h6v7" />
-          <circle
-            cx="12"
-            cy="8.5"
-            r="1.5"
-            fill={accentColor ?? "var(--plantivo-accent)"}
-            stroke="none"
-          />
-        </svg>
+        <PlantivoLogoIcon accentColor={accentColor} className="size-6" />
       </div>
       <div className="flex flex-col">
         <span

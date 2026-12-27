@@ -58,7 +58,7 @@ export default function ConsoleForgotPasswordPage() {
               id="console-forgot-email"
               type="email"
               autoComplete="email"
-              placeholder="operator@plantivo.io"
+              placeholder="name@company.com"
               aria-invalid={Boolean(form.formState.errors.email)}
               {...form.register("email")}
             />
