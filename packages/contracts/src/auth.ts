@@ -1,4 +1,9 @@
-import type { AuthenticationLevel, AuthenticationRealm, PlatformRole } from "./authorization.js";
+import type {
+  AuthenticationLevel,
+  AuthenticationRealm,
+  PlatformPermissionCode,
+  PlatformRole,
+} from "./authorization.js";
 import type { ModuleCode, SubscriptionAccessMode } from "./entitlements.js";
 import type { TenantBrandingConfig, TenantStatus } from "./tenancy.js";
 
@@ -82,6 +87,7 @@ export interface PlatformMeResponse {
   normalizedEmail: string;
   status: UserLifecycleStatus;
   platformRole: PlatformRole;
+  permissions: PlatformPermissionCode[];
   mfaEnabled: boolean;
   mfaMandatory: true;
   recoveryCodesRemaining: number;

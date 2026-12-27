@@ -525,6 +525,314 @@ export function buildOpenApiDocument(config: ServerConfig) {
           },
         },
       },
+      "/platform/dashboard/summary": {
+        get: {
+          tags: ["Platform Console"],
+          summary: "Platform KPI cards, operational feeds and date range window",
+          security: [{ PlatformSessionCookie: [] }],
+          responses: { "200": { description: "Dashboard summary metrics" } },
+        },
+      },
+      "/platform/dashboard/trends": {
+        get: {
+          tags: ["Platform Console"],
+          summary: "Time-series trends, expiration buckets, and industry breakdown",
+          security: [{ PlatformSessionCookie: [] }],
+          responses: { "200": { description: "Dashboard trend series" } },
+        },
+      },
+      "/platform/dashboard/plan-distribution": {
+        get: {
+          tags: ["Platform Console"],
+          summary: "Subscription plan distribution counts",
+          security: [{ PlatformSessionCookie: [] }],
+          responses: { "200": { description: "Plan distribution list" } },
+        },
+      },
+      "/platform/dashboard/module-adoption": {
+        get: {
+          tags: ["Platform Console"],
+          summary: "Module registry adoption and active override breakdown",
+          security: [{ PlatformSessionCookie: [] }],
+          responses: { "200": { description: "Module adoption list" } },
+        },
+      },
+      "/platform/tenants": {
+        get: {
+          tags: ["Platform Organizations"],
+          summary: "Paginated, filterable organization directory",
+          security: [{ PlatformSessionCookie: [] }],
+          responses: { "200": { description: "Paginated organization list" } },
+        },
+      },
+      "/platform/tenants/check-availability": {
+        get: {
+          tags: ["Platform Organizations"],
+          summary: "Validate slug, tenant code, and subdomain availability",
+          security: [{ PlatformSessionCookie: [] }],
+          responses: { "200": { description: "Availability flags" } },
+        },
+      },
+      "/platform/tenants/provision": {
+        post: {
+          tags: ["Platform Organizations"],
+          summary: "Atomically provision tenant workspace, company, domain, plan, and admin invite",
+          security: [{ PlatformSessionCookie: [], CsrfHeader: [] }],
+          responses: { "201": { description: "Provisioned summary" }, "200": { description: "Idempotent replay" } },
+        },
+      },
+      "/platform/tenants/{tenantId}": {
+        get: {
+          tags: ["Platform Organizations"],
+          summary: "Detailed 10-tab organization administrative profile",
+          security: [{ PlatformSessionCookie: [] }],
+          responses: { "200": { description: "Organization detail view" } },
+        },
+        patch: {
+          tags: ["Platform Organizations"],
+          summary: "Update organization metadata with optimistic concurrency control",
+          security: [{ PlatformSessionCookie: [], CsrfHeader: [] }],
+          responses: { "200": { description: "Updated organization metadata" } },
+        },
+      },
+      "/platform/tenants/{tenantId}/suspend": {
+        post: {
+          tags: ["Platform Organizations"],
+          summary: "Suspend organization and revoke active tenant sessions (requires reauth)",
+          security: [{ PlatformSessionCookie: [], CsrfHeader: [] }],
+          responses: { "200": { description: "Organization suspended" } },
+        },
+      },
+      "/platform/tenants/{tenantId}/reactivate": {
+        post: {
+          tags: ["Platform Organizations"],
+          summary: "Reactivate suspended organization (requires reauth)",
+          security: [{ PlatformSessionCookie: [], CsrfHeader: [] }],
+          responses: { "200": { description: "Organization reactivated" } },
+        },
+      },
+      "/platform/tenants/{tenantId}/archive": {
+        post: {
+          tags: ["Platform Organizations"],
+          summary: "Archive organization (Platform Owner + reauth required)",
+          security: [{ PlatformSessionCookie: [], CsrfHeader: [] }],
+          responses: { "200": { description: "Organization archived" } },
+        },
+      },
+      "/platform/client-administrators": {
+        get: {
+          tags: ["Client Administrators"],
+          summary: "Cross-tenant directory of client owners and administrators",
+          security: [{ PlatformSessionCookie: [] }],
+          responses: { "200": { description: "Paginated administrator directory" } },
+        },
+      },
+      "/platform/tenants/{tenantId}/administrators/invite": {
+        post: {
+          tags: ["Client Administrators"],
+          summary: "Invite client administrator to existing tenant organization",
+          security: [{ PlatformSessionCookie: [], CsrfHeader: [] }],
+          responses: { "201": { description: "Administrator invitation created" } },
+        },
+      },
+      "/platform/invitations/{invitationId}/resend": {
+        post: {
+          tags: ["Client Administrators"],
+          summary: "Resend activation invitation with newly rotated token digest",
+          security: [{ PlatformSessionCookie: [], CsrfHeader: [] }],
+          responses: { "200": { description: "Invitation resent" } },
+        },
+      },
+      "/platform/invitations/{invitationId}/revoke": {
+        post: {
+          tags: ["Client Administrators"],
+          summary: "Revoke pending client administrator invitation",
+          security: [{ PlatformSessionCookie: [], CsrfHeader: [] }],
+          responses: { "200": { description: "Invitation revoked" } },
+        },
+      },
+      "/platform/subscriptions": {
+        get: {
+          tags: ["Commercial & Licensing"],
+          summary: "Subscription overview across customer organizations",
+          security: [{ PlatformSessionCookie: [] }],
+          responses: { "200": { description: "Paginated subscriptions" } },
+        },
+      },
+      "/platform/plans": {
+        get: {
+          tags: ["Commercial & Licensing"],
+          summary: "Versioned platform subscription plans catalog",
+          security: [{ PlatformSessionCookie: [] }],
+          responses: { "200": { description: "Plans and active versions" } },
+        },
+      },
+      "/platform/tenants/{tenantId}/subscription/assign": {
+        post: {
+          tags: ["Commercial & Licensing"],
+          summary: "Assign or upgrade tenant subscription plan version",
+          security: [{ PlatformSessionCookie: [], CsrfHeader: [] }],
+          responses: { "201": { description: "Subscription assigned" } },
+        },
+      },
+      "/platform/modules": {
+        get: {
+          tags: ["Commercial & Licensing"],
+          summary: "Extensible ERP module registry with implementation status",
+          security: [{ PlatformSessionCookie: [] }],
+          responses: { "200": { description: "Module catalog" } },
+        },
+      },
+      "/platform/entitlements": {
+        get: {
+          tags: ["Commercial & Licensing"],
+          summary: "Active tenant-specific module overrides",
+          security: [{ PlatformSessionCookie: [] }],
+          responses: { "200": { description: "Tenant entitlement overrides" } },
+        },
+      },
+      "/platform/tenants/{tenantId}/entitlements": {
+        post: {
+          tags: ["Commercial & Licensing"],
+          summary: "Create or update tenant module override with dependency validation",
+          security: [{ PlatformSessionCookie: [], CsrfHeader: [] }],
+          responses: { "201": { description: "Entitlement updated" } },
+        },
+      },
+      "/platform/usage": {
+        get: {
+          tags: ["Commercial & Licensing"],
+          summary: "Tenant quota usage overview and threshold evaluation",
+          security: [{ PlatformSessionCookie: [] }],
+          responses: { "200": { description: "Usage metrics and limits" } },
+        },
+      },
+      "/platform/tenants/{tenantId}/usage-limits/{resourceType}": {
+        put: {
+          tags: ["Commercial & Licensing"],
+          summary: "Set custom finite or unlimited resource limit override",
+          security: [{ PlatformSessionCookie: [], CsrfHeader: [] }],
+          responses: { "200": { description: "Limit override saved" } },
+        },
+      },
+      "/platform/domains": {
+        get: {
+          tags: ["Domains & Branding"],
+          summary: "Platform workspace domain registry",
+          security: [{ PlatformSessionCookie: [] }],
+          responses: { "200": { description: "Domain records" } },
+        },
+      },
+      "/platform/branding": {
+        get: {
+          tags: ["Domains & Branding"],
+          summary: "Read-only tenant white-label branding overview",
+          security: [{ PlatformSessionCookie: [] }],
+          responses: { "200": { description: "Branding completeness list" } },
+        },
+      },
+      "/platform/team": {
+        get: {
+          tags: ["Platform Team"],
+          summary: "Plantivo Console staff directory",
+          security: [{ PlatformSessionCookie: [] }],
+          responses: { "200": { description: "Platform team members" } },
+        },
+      },
+      "/platform/team/invite": {
+        post: {
+          tags: ["Platform Team"],
+          summary: "Invite internal Plantivo Console staff member",
+          security: [{ PlatformSessionCookie: [], CsrfHeader: [] }],
+          responses: { "201": { description: "Platform staff invited" } },
+        },
+      },
+      "/platform/notifications": {
+        get: {
+          tags: ["Platform Operations"],
+          summary: "Role-targeted operational alerts and read states",
+          security: [{ PlatformSessionCookie: [] }],
+          responses: { "200": { description: "Paginated notifications" } },
+        },
+      },
+      "/platform/search": {
+        get: {
+          tags: ["Platform Operations"],
+          summary: "Permission-aware command palette global search",
+          security: [{ PlatformSessionCookie: [] }],
+          responses: { "200": { description: "Grouped search results" } },
+        },
+      },
+      "/platform/security/summary": {
+        get: {
+          tags: ["Platform Security"],
+          summary: "Platform realm security overview counters",
+          security: [{ PlatformSessionCookie: [] }],
+          responses: { "200": { description: "Security summary" } },
+        },
+      },
+      "/platform/security/sessions": {
+        get: {
+          tags: ["Platform Security"],
+          summary: "Active platform console sessions directory",
+          security: [{ PlatformSessionCookie: [] }],
+          responses: { "200": { description: "Active sessions list" } },
+        },
+      },
+      "/platform/audit-logs": {
+        get: {
+          tags: ["Platform Security"],
+          summary: "Append-only platform administrative audit trail",
+          security: [{ PlatformSessionCookie: [] }],
+          responses: { "200": { description: "Paginated audit logs" } },
+        },
+      },
+      "/platform/system/health": {
+        get: {
+          tags: ["System Operations"],
+          summary: "Live DB, migration, worker heartbeat, queue, and adapter diagnostics",
+          security: [{ PlatformSessionCookie: [] }],
+          responses: { "200": { description: "System health snapshot" } },
+        },
+      },
+      "/platform/system/jobs/{jobId}/retry": {
+        post: {
+          tags: ["System Operations"],
+          summary: "Retry allowlisted failed pg-boss job",
+          security: [{ PlatformSessionCookie: [], CsrfHeader: [] }],
+          responses: { "200": { description: "Job retried" } },
+        },
+      },
+      "/platform/settings": {
+        get: {
+          tags: ["System Operations"],
+          summary: "Global Plantivo defaults and platform security policy summary",
+          security: [{ PlatformSessionCookie: [] }],
+          responses: { "200": { description: "Settings payload" } },
+        },
+        patch: {
+          tags: ["System Operations"],
+          summary: "Update platform settings sections with history audit",
+          security: [{ PlatformSessionCookie: [], CsrfHeader: [] }],
+          responses: { "200": { description: "Updated settings state" } },
+        },
+      },
+      "/platform/reports": {
+        get: {
+          tags: ["Operational Reports"],
+          summary: "Permission-filtered operational reports catalog",
+          security: [{ PlatformSessionCookie: [] }],
+          responses: { "200": { description: "Catalog list" } },
+        },
+      },
+      "/platform/reports/{reportCode}/export": {
+        post: {
+          tags: ["Operational Reports"],
+          summary: "Generate formula-safe CSV or XLSX export artifact",
+          security: [{ PlatformSessionCookie: [], CsrfHeader: [] }],
+          responses: { "201": { description: "Export artifact metadata and download path" } },
+        },
+      },
     },
   };
 }

@@ -427,3 +427,101 @@ export function createStorageAdapter(config: ServerConfig): TenantStorageAdapter
     signingSecret: config.STORAGE_SIGNING_SECRET,
   });
 }
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function buildPlatformExportObjectKey(exportId: string, format: "csv" | "xlsx"): string {
+  if (!UUID_REGEX.test(exportId)) {
+    throw new StorageSecurityError("STORAGE_ACCESS_DENIED", "Invalid platform export identifier.");
+  }
+  return `platform/exports/${exportId}.${format}`;
+}
+
+export async function savePlatformExportFile(
+  config: ServerConfig,
+  params: { exportId: string; format: "csv" | "xlsx"; contentType: string; body: Buffer },
+): Promise<string> {
+  if (params.body.byteLength > config.STORAGE_MAX_FILE_SIZE_BYTES) {
+    throw new StorageSecurityError(
+      "FILE_TOO_LARGE",
+      `Platform export size ${params.body.byteLength} exceeds configured storage limit.`,
+    );
+  }
+  const objectKey = buildPlatformExportObjectKey(params.exportId, params.format);
+
+  if (config.STORAGE_DRIVER === "s3") {
+    if (!config.AWS_S3_BUCKET) {
+      throw new Error("AWS_S3_BUCKET must be configured when STORAGE_DRIVER=s3.");
+    }
+    const client = new S3Client({
+      region: config.AWS_REGION,
+      ...(config.AWS_ACCESS_KEY_ID && config.AWS_SECRET_ACCESS_KEY
+        ? {
+            credentials: {
+              accessKeyId: config.AWS_ACCESS_KEY_ID,
+              secretAccessKey: config.AWS_SECRET_ACCESS_KEY,
+            },
+          }
+        : {}),
+    });
+    await client.send(
+      new PutObjectCommand({
+        Bucket: config.AWS_S3_BUCKET,
+        Key: objectKey,
+        Body: params.body,
+        ContentType: params.contentType,
+      }),
+    );
+    return objectKey;
+  }
+
+  const basePath = path.resolve(config.LOCAL_STORAGE_PATH);
+  const fullPath = path.resolve(basePath, objectKey);
+  if (!fullPath.startsWith(`${basePath}${path.sep}`)) {
+    throw new StorageSecurityError("STORAGE_ACCESS_DENIED", "Export path escapes storage root.");
+  }
+  await fs.mkdir(path.dirname(fullPath), { recursive: true });
+  await fs.writeFile(fullPath, params.body, { mode: 0o600 });
+  return objectKey;
+}
+
+export async function readPlatformExportFile(
+  config: ServerConfig,
+  objectKey: string,
+): Promise<Buffer> {
+  if (!/^platform\/exports\/[0-9a-f-]{36}\.(csv|xlsx)$/i.test(objectKey)) {
+    throw new StorageSecurityError("STORAGE_ACCESS_DENIED", "Invalid platform export object key.");
+  }
+
+  if (config.STORAGE_DRIVER === "s3") {
+    if (!config.AWS_S3_BUCKET) {
+      throw new Error("AWS_S3_BUCKET must be configured when STORAGE_DRIVER=s3.");
+    }
+    const client = new S3Client({
+      region: config.AWS_REGION,
+      ...(config.AWS_ACCESS_KEY_ID && config.AWS_SECRET_ACCESS_KEY
+        ? {
+            credentials: {
+              accessKeyId: config.AWS_ACCESS_KEY_ID,
+              secretAccessKey: config.AWS_SECRET_ACCESS_KEY,
+            },
+          }
+        : {}),
+    });
+    const out = await client.send(
+      new GetObjectCommand({ Bucket: config.AWS_S3_BUCKET, Key: objectKey }),
+    );
+    if (!out.Body) {
+      throw new StorageSecurityError("STORAGE_ACCESS_DENIED", "Platform export payload missing.");
+    }
+    const bytes = await out.Body.transformToByteArray();
+    return Buffer.from(bytes);
+  }
+
+  const basePath = path.resolve(config.LOCAL_STORAGE_PATH);
+  const fullPath = path.resolve(basePath, objectKey);
+  if (!fullPath.startsWith(`${basePath}${path.sep}`)) {
+    throw new StorageSecurityError("STORAGE_ACCESS_DENIED", "Export path escapes storage root.");
+  }
+  return fs.readFile(fullPath);
+}

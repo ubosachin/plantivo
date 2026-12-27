@@ -20,6 +20,7 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
+  DataTable,
   ErrorState,
   Input,
   Label,
@@ -27,12 +28,6 @@ import {
   PlantivoBrandMark,
   Skeleton,
   StatusIndicator,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -40,12 +35,7 @@ import {
 } from "@plantivo/ui";
 import { verificationJobRequestSchema } from "@plantivo/validation";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import {
-  createColumnHelper,
-  flexRender,
-  getCoreRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
+import { createColumnHelper } from "@tanstack/react-table";
 import {
   Activity,
   Building2,
@@ -304,12 +294,6 @@ export function PlatformStatusDashboard({
     ],
   );
 
-  const table = useReactTable({
-    data: foundationRows,
-    columns,
-    getCoreRowModel: getCoreRowModel(),
-  });
-
   const cssVariables = {
     "--plantivo-primary": branding.primaryColor,
     "--plantivo-primary-hover": branding.secondaryColor,
@@ -531,32 +515,7 @@ export function PlatformStatusDashboard({
               </div>
             </CardHeader>
             <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  {table.getHeaderGroups().map((headerGroup) => (
-                    <TableRow key={headerGroup.id}>
-                      {headerGroup.headers.map((header) => (
-                        <TableHead key={header.id}>
-                          {header.isPlaceholder
-                            ? null
-                            : flexRender(header.column.columnDef.header, header.getContext())}
-                        </TableHead>
-                      ))}
-                    </TableRow>
-                  ))}
-                </TableHeader>
-                <TableBody>
-                  {table.getRowModel().rows.map((row) => (
-                    <TableRow key={row.id}>
-                      {row.getVisibleCells().map((cell) => (
-                        <TableCell key={cell.id}>
-                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <DataTable data={foundationRows} columns={columns} getRowId={(row) => row.layer} />
             </CardContent>
           </Card>
 

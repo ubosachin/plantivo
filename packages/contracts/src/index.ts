@@ -4,3 +4,4 @@ export * from "./entitlements.js";
 export * from "./authorization.js";
 export * from "./operations.js";
 export * from "./auth.js";
+export * from "./platform.js";

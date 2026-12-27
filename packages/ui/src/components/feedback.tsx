@@ -59,13 +59,13 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className="flex flex-col items-start gap-3 rounded-lg border border-red-200 bg-red-50/70 p-4 text-sm"
+      className="flex flex-col items-start gap-3 rounded-lg border border-[var(--plantivo-danger)]/30 bg-[var(--plantivo-danger)]/10 p-4 text-sm"
     >
       <div className="flex items-center gap-2 font-semibold text-[var(--plantivo-danger)]">
         <AlertTriangle className="size-4 shrink-0" />
         <span>{title}</span>
       </div>
-      <p className="text-xs leading-relaxed text-red-900/90">{message}</p>
+      <p className="text-xs leading-relaxed text-[var(--plantivo-text-primary)]">{message}</p>
       {onRetry ? (
         <Button variant="secondary" size="sm" onClick={onRetry}>
           Retry Connection
@@ -77,7 +77,7 @@ export function ErrorState({
 
 export function EmptyState({ title, description }: { title: string; description: string }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-[var(--plantivo-border)] bg-slate-50/60 p-6 text-center">
+    <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-[var(--plantivo-border)] bg-[var(--plantivo-surface-elevated,theme(colors.slate.50))] p-6 text-center">
       <Inbox className="size-6 text-[var(--plantivo-text-secondary)]" />
       <p className="text-sm font-medium text-[var(--plantivo-text-primary)]">{title}</p>
       <p className="max-w-sm text-xs text-[var(--plantivo-text-secondary)]">{description}</p>

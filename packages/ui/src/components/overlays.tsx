@@ -109,7 +109,7 @@ export const DropdownMenuItem = React.forwardRef<
   <DropdownMenuPrimitive.Item
     ref={ref}
     className={cn(
-      "relative flex cursor-pointer select-none items-center rounded-sm px-2.5 py-1.5 text-xs text-[var(--plantivo-text-primary)] outline-none transition-colors focus:bg-slate-100 data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+      "relative flex cursor-pointer select-none items-center rounded-sm px-2.5 py-1.5 text-xs text-[var(--plantivo-text-primary)] outline-none transition-colors focus:bg-[var(--plantivo-surface-elevated,theme(colors.slate.100))] data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
       className,
     )}
     {...props}
@@ -126,7 +126,7 @@ export const TabsList = React.forwardRef<
   <TabsPrimitive.List
     ref={ref}
     className={cn(
-      "inline-flex items-center gap-1 rounded-md border border-[var(--plantivo-border)] bg-slate-100 p-1",
+      "inline-flex items-center gap-1 rounded-md border border-[var(--plantivo-border)] bg-[var(--plantivo-surface-elevated,theme(colors.slate.100))] p-1",
       className,
     )}
     {...props}

@@ -41,6 +41,7 @@ export interface WorkerRuntimeHandle {
     payload: TenantVerificationJobPayload,
   ) => Promise<{ skippedDuplicate: boolean; tenantId: string | null }>;
   processAuthEmailJob: (deliveryId: string, requestId?: string) => Promise<EmailDeliveryResult>;
+  runPlatformNotificationSweep: () => Promise<number>;
   runAuthCleanup: () => Promise<void>;
   stop: () => Promise<void>;
 }
@@ -222,6 +223,14 @@ export async function createWorkerRuntime(options: {
 
   await boss.start();
   await recordHeartbeat("running");
+  await boss.createQueue("platform-notifications").catch(() => undefined);
+
+  async function runPlatformNotificationSweep(): Promise<number> {
+    const res = await pool.query<{ inserted_count: number }>(
+      `SELECT platform.generate_platform_notifications_sweep() AS inserted_count`,
+    );
+    return Number(res.rows[0]?.inserted_count ?? 0);
+  }
 
   await boss.work<TenantVerificationJobPayload>(
     "tenant-verification",
@@ -251,6 +260,16 @@ export async function createWorkerRuntime(options: {
           deliveryId: job.data.deliveryId,
           requestId: job.data.requestId,
         });
+      }
+    },
+  );
+
+  await boss.work<Record<string, unknown>>(
+    "platform-notifications",
+    async (jobs: Job<Record<string, unknown>>[]) => {
+      for (const job of jobs) {
+        const insertedCount = await runPlatformNotificationSweep();
+        logger.info({ jobId: job.id, insertedCount }, "Processed platform-notifications sweep");
       }
     },
   );
@@ -287,6 +306,7 @@ export async function createWorkerRuntime(options: {
     pool,
     recordHeartbeat,
     processVerificationPayload,
+    runPlatformNotificationSweep,
     processAuthEmailJob: (deliveryId: string, requestId?: string) =>
       processEmailDelivery({
         pool,

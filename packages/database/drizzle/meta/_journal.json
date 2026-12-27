@@ -64,6 +64,34 @@
       "when": 1798362100000,
       "tag": "0008_phase2_plpgsql_column_qualification",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798370000000,
+      "tag": "0009_phase3_platform_console_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798370100000,
+      "tag": "0010_phase3_platform_procedures_rls_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798370200000,
+      "tag": "0011_phase3_worker_notification_sweep",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798370300000,
+      "tag": "0012_phase3_console_invite_email_rls",
+      "breakpoints": true
     }
   ]
 }

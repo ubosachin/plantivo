@@ -1,0 +1,41 @@
+:root {
+  --plantivo-sidebar-bg: #0c302c;
+  --plantivo-sidebar-active: #185348;
+  --plantivo-primary: #123b36;
+  --plantivo-primary-hover: #0d302c;
+  --plantivo-accent: #14b88a;
+  --plantivo-background: #f5f7f9;
+  --plantivo-surface: #ffffff;
+  --plantivo-surface-elevated: #f8fafc;
+  --plantivo-text-primary: #172b2a;
+  --plantivo-text-secondary: #64748b;
+  --plantivo-border: #e2e8f0;
+  --plantivo-success: #15803d;
+  --plantivo-warning: #b45309;
+  --plantivo-danger: #b91c1c;
+}
+
+:root.dark {
+  color-scheme: dark;
+  --plantivo-sidebar-bg: #081c19;
+  --plantivo-sidebar-active: #185348;
+  --plantivo-primary: #14b88a;
+  --plantivo-primary-hover: #109e77;
+  --plantivo-accent: #20c69a;
+  --plantivo-background: #0b1518;
+  --plantivo-surface: #132126;
+  --plantivo-surface-elevated: #192b30;
+  --plantivo-text-primary: #f1f5f9;
+  --plantivo-text-secondary: #a6b4c1;
+  --plantivo-border: #2b4046;
+  --plantivo-success: #22c55e;
+  --plantivo-warning: #f59e0b;
+  --plantivo-danger: #f87171;
+}
+
+body {
+  font-family:
+    "Geist", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--plantivo-background);
+  color: var(--plantivo-text-primary);
+}

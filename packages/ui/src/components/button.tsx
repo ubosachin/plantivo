@@ -11,8 +11,9 @@ const buttonVariants = cva(
         primary:
           "bg-[var(--plantivo-primary)] text-white hover:bg-[var(--plantivo-primary-hover)] shadow-xs",
         secondary:
-          "border border-[var(--plantivo-border)] bg-[var(--plantivo-surface)] text-[var(--plantivo-text-primary)] hover:bg-slate-50 shadow-xs",
-        ghost: "text-[var(--plantivo-text-primary)] hover:bg-slate-100",
+          "border border-[var(--plantivo-border)] bg-[var(--plantivo-surface)] text-[var(--plantivo-text-primary)] hover:bg-[var(--plantivo-surface-elevated,theme(colors.slate.50))] shadow-xs",
+        ghost:
+          "text-[var(--plantivo-text-primary)] hover:bg-[var(--plantivo-surface-elevated,theme(colors.slate.100))]",
         danger: "bg-[var(--plantivo-danger)] text-white hover:bg-red-800 shadow-xs",
       },
       size: {

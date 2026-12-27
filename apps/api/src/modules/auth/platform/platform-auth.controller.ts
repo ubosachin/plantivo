@@ -1,3 +1,4 @@
+import { getPlatformRolePermissions } from "@plantivo/authorization";
 import type { ServerConfig } from "@plantivo/config/server";
 import type { PlatformMeResponse } from "@plantivo/contracts";
 import {
@@ -333,6 +334,7 @@ export function createPlatformAuthController(params: {
         normalizedEmail: loaded.principal.normalizedEmail,
         status: loaded.principal.status,
         platformRole: loaded.principal.platformRole,
+        permissions: getPlatformRolePermissions(loaded.principal.platformRole),
         mfaEnabled: Boolean(loaded.principal.mfaEnabled),
         mfaMandatory: true,
         recoveryCodesRemaining: loaded.recoveryCodesRemaining,

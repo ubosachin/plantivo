@@ -732,15 +732,128 @@ export async function seedDevelopmentDatabase(connectionString?: string): Promis
       );
     }
 
-    // Seed initial usage_records (MAX_COMPANIES aligned with seeded companies)
+    // Seed initial usage_records (MAX_COMPANIES & STORAGE_BYTES aligned with seeded tenants)
     await client.query(
       `INSERT INTO platform.usage_records (tenant_id, resource_type, measurement_period, quantity)
        VALUES
          ($1, 'MAX_COMPANIES', 'ALL_TIME', 2),
          ($2, 'MAX_COMPANIES', 'ALL_TIME', 1),
-         ($3, 'MAX_COMPANIES', 'ALL_TIME', 1)
+         ($3, 'MAX_COMPANIES', 'ALL_TIME', 1),
+         ($1, 'STORAGE_BYTES', 'ALL_TIME', 134217728),
+         ($2, 'STORAGE_BYTES', 'ALL_TIME', 67108864),
+         ($3, 'STORAGE_BYTES', 'ALL_TIME', 16777216)
        ON CONFLICT (tenant_id, resource_type, measurement_period) DO NOTHING`,
       [SEED_IDS.tenants.tenantA, SEED_IDS.tenants.tenantB, SEED_IDS.tenants.tenantC],
+    );
+
+    // Phase 3: Seed configurable module dependency metadata
+    const dependencyPairs: Array<[string, string]> = [
+      ["PRODUCTION", "INVENTORY"],
+      ["PRODUCTION", "BOM"],
+      ["MRP", "BOM"],
+      ["MRP", "INVENTORY"],
+      ["PAYROLL", "HRMS"],
+      ["DISPATCH", "SALES"],
+      ["DISPATCH", "INVENTORY"],
+    ];
+    for (const [modCode, depCode] of dependencyPairs) {
+      const mId = moduleIds.get(modCode);
+      const dId = moduleIds.get(depCode);
+      if (mId && dId) {
+        await client.query(
+          `INSERT INTO platform.module_dependencies (module_id, depends_on_module_id, is_mandatory)
+           VALUES ($1, $2, true)
+           ON CONFLICT (module_id, depends_on_module_id) DO NOTHING`,
+          [mId, dId],
+        );
+      }
+    }
+
+    // Phase 3: Seed typed default Platform Settings
+    await client.query(
+      `INSERT INTO platform.platform_settings (setting_key, setting_value, version)
+       VALUES
+         ('general', $1::jsonb, 1),
+         ('organization_defaults', $2::jsonb, 1),
+         ('notifications', $3::jsonb, 1)
+       ON CONFLICT (setting_key) DO NOTHING`,
+      [
+        JSON.stringify({
+          productDisplayName: "Plantivo",
+          supportEmail: "support@plantivo.local",
+          supportPhone: "+91-000-000-0000",
+          defaultTimezone: "Asia/Kolkata",
+          defaultLanguage: "en",
+          defaultCurrency: "INR",
+          dateDisplayFormat: "MEDIUM_TEXT",
+        }),
+        JSON.stringify({
+          defaultTrialPlanCode: "STARTER",
+          defaultTrialDays: 14,
+          usageWarningThresholdPercent: 80,
+          defaultLanguage: "en",
+          defaultTimezone: "Asia/Kolkata",
+        }),
+        JSON.stringify({
+          trialReminderDaysBefore: 5,
+          subscriptionExpiryReminderDaysBefore: 14,
+          usageWarningThresholdPercent: 80,
+          notifyOnJobFailures: true,
+          notifyOnSecurityEvents: true,
+        }),
+      ],
+    );
+
+    // Phase 3: Seed baseline tenant status history if not present
+    for (const t of tenantsData) {
+      const histCheck = await client.query<{ count: string }>(
+        `SELECT count(*)::text AS count FROM platform.tenant_status_history WHERE tenant_id = $1`,
+        [t.id],
+      );
+      if (Number(histCheck.rows[0]?.count ?? "0") === 0) {
+        await client.query(
+          `INSERT INTO platform.tenant_status_history (
+            tenant_id, previous_status, new_status, reason, actor_id, request_id
+          ) VALUES ($1, 'PROVISIONING', $2, 'Initial synthetic baseline organization setup', $3, 'seed-baseline')`,
+          [t.id, t.status, SEED_IDS.users.platformOwner],
+        );
+      }
+    }
+
+    // Phase 3: Seed 7-day usage snapshots aligned to current tenant storage baselines
+    const storageSeeds: Array<[string, number]> = [
+      [SEED_IDS.tenants.tenantA, 134217728],
+      [SEED_IDS.tenants.tenantB, 67108864],
+      [SEED_IDS.tenants.tenantC, 16777216],
+    ];
+    for (const [tid, qty] of storageSeeds) {
+      for (let dayOffset = 6; dayOffset >= 0; dayOffset -= 1) {
+        const snapQty = Math.max(0, Math.round(qty * (1 - dayOffset * 0.05)));
+        await client.query(
+          `INSERT INTO platform.usage_snapshots (tenant_id, resource_type, quantity, snapshot_date)
+           VALUES ($1, 'STORAGE_BYTES', $2, (CURRENT_DATE - $3::integer))
+           ON CONFLICT (tenant_id, resource_type, snapshot_date) DO NOTHING`,
+          [tid, snapQty, dayOffset],
+        );
+      }
+    }
+
+    // Phase 3: Seed initial deduplicated operational alert
+    await client.query(
+      `INSERT INTO platform.platform_notifications (
+        category, severity, title, message, related_tenant_id, related_resource, target_roles, deduplication_key
+      ) VALUES (
+        'TRIAL_EXPIRING',
+        'info',
+        'Trial Workspace Monitoring Active',
+        'Plantivo Demo Trading is operating on an active trial subscription under starter limits.',
+        $1,
+        '/organizations/10000000-0000-4000-8000-000000000003',
+        ARRAY['PLATFORM_OWNER', 'PLATFORM_ADMIN', 'PLATFORM_BILLING', 'PLATFORM_SUPPORT', 'PLATFORM_AUDITOR']::text[],
+        'seed-trial-monitoring-tenant-c'
+      )
+      ON CONFLICT DO NOTHING`,
+      [SEED_IDS.tenants.tenantC],
     );
 
     await client.query("COMMIT");

@@ -501,4 +501,25 @@ test.describe("Phase 2 End-to-End Authentication, MFA, Isolation & Device Flows"
       "Plantivo Demo Manufacturing",
     );
   });
+
+  test("Scenario 9: Restricted account and expired subscription security pages", async ({
+    page,
+  }) => {
+    await page.goto("http://demo-manufacturing.localhost:3000/account-restricted", {
+      waitUntil: "networkidle",
+    });
+    await expect(page.getByTestId("account-restricted-alert")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Return to Sign In" })).toBeVisible();
+
+    await page.goto("http://demo-manufacturing.localhost:3000/subscription-expired", {
+      waitUntil: "networkidle",
+    });
+    await expect(page.getByTestId("subscription-expired-alert")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Account Security Settings" })).toBeVisible();
+
+    await page.goto("http://admin.localhost:3001/account-restricted", {
+      waitUntil: "networkidle",
+    });
+    await expect(page.getByText(/suspended|restricted|control plane/i).first()).toBeVisible();
+  });
 });

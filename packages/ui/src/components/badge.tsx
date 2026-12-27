@@ -8,12 +8,17 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        neutral: "border-[var(--plantivo-border)] bg-slate-100 text-[var(--plantivo-text-primary)]",
+        neutral:
+          "border-[var(--plantivo-border)] bg-[var(--plantivo-surface-elevated,theme(colors.slate.100))] text-[var(--plantivo-text-primary)]",
         primary: "border-transparent bg-[var(--plantivo-primary)] text-white",
-        accent: "border-emerald-200 bg-emerald-50 text-emerald-800",
-        success: "border-green-200 bg-green-50 text-[var(--plantivo-success)]",
-        warning: "border-amber-200 bg-amber-50 text-[var(--plantivo-warning)]",
-        danger: "border-red-200 bg-red-50 text-[var(--plantivo-danger)]",
+        accent:
+          "border-[var(--plantivo-accent)]/30 bg-[var(--plantivo-accent)]/10 text-[var(--plantivo-accent)]",
+        success:
+          "border-[var(--plantivo-success)]/30 bg-[var(--plantivo-success)]/10 text-[var(--plantivo-success)]",
+        warning:
+          "border-[var(--plantivo-warning)]/30 bg-[var(--plantivo-warning)]/10 text-[var(--plantivo-warning)]",
+        danger:
+          "border-[var(--plantivo-danger)]/30 bg-[var(--plantivo-danger)]/10 text-[var(--plantivo-danger)]",
       },
     },
     defaultVariants: {

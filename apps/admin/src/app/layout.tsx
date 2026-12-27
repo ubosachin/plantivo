@@ -4,6 +4,7 @@ import * as React from "react";
 import { AdminProviders } from "../components/providers";
 
 import "./globals.css";
+import "../styles/console-theme.css";
 
 export const metadata: Metadata = {
   title: "Plantivo Console — Platform Administration",

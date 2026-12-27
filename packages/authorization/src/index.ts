@@ -1,9 +1,11 @@
-import type {
-  AuthenticatedPrincipal,
-  AuthorizationDecision,
-  PlatformPrincipal,
-  PlatformRole,
-  ResourceScope,
+import {
+  ALL_PLATFORM_PERMISSION_CODES,
+  type AuthenticatedPrincipal,
+  type AuthorizationDecision,
+  type PlatformPermissionCode,
+  type PlatformPrincipal,
+  type PlatformRole,
+  type ResourceScope,
 } from "@plantivo/contracts";
 
 function deny(
@@ -135,6 +137,91 @@ export function evaluateTenantAuthorization(
   };
 }
 
+export const PLATFORM_ROLE_PERMISSIONS: Readonly<
+  Record<PlatformRole, readonly PlatformPermissionCode[]>
+> = {
+  PLATFORM_OWNER: [...ALL_PLATFORM_PERMISSION_CODES],
+  PLATFORM_ADMIN: [
+    "platform.dashboard.read",
+    "platform.tenants.read",
+    "platform.tenants.create",
+    "platform.tenants.update",
+    "platform.tenants.suspend",
+    "platform.tenants.reactivate",
+    "platform.tenant_admins.read",
+    "platform.tenant_admins.invite",
+    "platform.tenant_admins.resend",
+    "platform.tenant_admins.revoke",
+    "platform.modules.read",
+    "platform.entitlements.manage",
+    "platform.subscriptions.read",
+    "platform.usage.read",
+    "platform.usage.manage",
+    "platform.domains.read",
+    "platform.domains.manage",
+    "platform.branding.read",
+    "platform.team.read",
+    "platform.security.read",
+    "platform.audit.read",
+    "platform.reports.read",
+    "platform.reports.export",
+    "platform.system.read",
+    "platform.jobs.retry",
+    "platform.notifications.read",
+    "platform.notifications.manage",
+    "platform.settings.read",
+    "platform.search.read",
+  ],
+  PLATFORM_SUPPORT: [
+    "platform.dashboard.read",
+    "platform.tenants.read",
+    "platform.tenant_admins.read",
+    "platform.tenant_admins.resend",
+    "platform.modules.read",
+    "platform.domains.read",
+    "platform.branding.read",
+    "platform.system.read",
+    "platform.notifications.read",
+    "platform.notifications.manage",
+    "platform.search.read",
+  ],
+  PLATFORM_BILLING: [
+    "platform.dashboard.read",
+    "platform.tenants.read",
+    "platform.subscriptions.read",
+    "platform.subscriptions.assign",
+    "platform.modules.read",
+    "platform.usage.read",
+    "platform.reports.read",
+    "platform.reports.export",
+    "platform.notifications.read",
+    "platform.notifications.manage",
+    "platform.search.read",
+  ],
+  PLATFORM_AUDITOR: [
+    "platform.dashboard.read",
+    "platform.tenants.read",
+    "platform.tenant_admins.read",
+    "platform.modules.read",
+    "platform.subscriptions.read",
+    "platform.usage.read",
+    "platform.domains.read",
+    "platform.branding.read",
+    "platform.team.read",
+    "platform.security.read",
+    "platform.audit.read",
+    "platform.reports.read",
+    "platform.system.read",
+    "platform.notifications.read",
+    "platform.settings.read",
+    "platform.search.read",
+  ],
+};
+
+export function getPlatformRolePermissions(role: PlatformRole): PlatformPermissionCode[] {
+  return [...PLATFORM_ROLE_PERMISSIONS[role]];
+}
+
 export function evaluatePlatformAuthorization(
   principal: AuthenticatedPrincipal | PlatformPrincipal | null | undefined,
   allowedRoles: readonly PlatformRole[],
@@ -163,4 +250,77 @@ export function evaluatePlatformAuthorization(
   }
 
   return { allowed: true, reason: "Platform role authorized." };
+}
+
+export function evaluatePlatformPermission(
+  principal: AuthenticatedPrincipal | PlatformPrincipal | null | undefined,
+  requiredPermission: PlatformPermissionCode,
+  actionLabel?: string,
+): { allowed: boolean; reason: string; requiredPermission: PlatformPermissionCode } {
+  if (!principal) {
+    return {
+      allowed: false,
+      reason: "Platform Console authentication is required.",
+      requiredPermission,
+    };
+  }
+
+  if (principal.principalType !== "PLATFORM_ADMIN") {
+    return {
+      allowed: false,
+      reason: `Customer tenant accounts cannot access platform operation '${actionLabel ?? requiredPermission}'.`,
+      requiredPermission,
+    };
+  }
+
+  if (principal.status !== "active") {
+    return {
+      allowed: false,
+      reason: "Platform membership is not active.",
+      requiredPermission,
+    };
+  }
+
+  if (principal.mfaEnabled !== true) {
+    return {
+      allowed: false,
+      reason: "Completed multi-factor authentication is mandatory for Plantivo Console.",
+      requiredPermission,
+    };
+  }
+
+  const granted = PLATFORM_ROLE_PERMISSIONS[principal.platformRole];
+  if (!granted.includes(requiredPermission)) {
+    return {
+      allowed: false,
+      reason: `Platform role '${principal.platformRole}' lacks required permission '${requiredPermission}'.`,
+      requiredPermission,
+    };
+  }
+
+  return {
+    allowed: true,
+    reason: "Authorized by active platform membership and role permission matrix.",
+    requiredPermission,
+  };
+}
+
+export function hasRecentPlatformReauthentication(
+  principal: PlatformPrincipal | null | undefined,
+  maxAgeMinutes: number,
+  now: Date = new Date(),
+): boolean {
+  if (
+    !principal ||
+    !principal.lastReauthenticatedAt ||
+    (principal.authenticationLevel !== "MFA_VERIFIED" &&
+      principal.authenticationLevel !== "REAUTHENTICATED")
+  ) {
+    return false;
+  }
+  const ts = new Date(principal.lastReauthenticatedAt).getTime();
+  if (!Number.isFinite(ts)) {
+    return false;
+  }
+  return now.getTime() - ts <= maxAgeMinutes * 60 * 1000;
 }

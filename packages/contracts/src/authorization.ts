@@ -7,6 +7,45 @@ export type PlatformRole =
   | "PLATFORM_BILLING"
   | "PLATFORM_AUDITOR";
 
+export const ALL_PLATFORM_PERMISSION_CODES = [
+  "platform.dashboard.read",
+  "platform.tenants.read",
+  "platform.tenants.create",
+  "platform.tenants.update",
+  "platform.tenants.suspend",
+  "platform.tenants.reactivate",
+  "platform.tenants.archive",
+  "platform.tenant_admins.read",
+  "platform.tenant_admins.invite",
+  "platform.tenant_admins.resend",
+  "platform.tenant_admins.revoke",
+  "platform.modules.read",
+  "platform.entitlements.manage",
+  "platform.subscriptions.read",
+  "platform.subscriptions.assign",
+  "platform.usage.read",
+  "platform.usage.manage",
+  "platform.domains.read",
+  "platform.domains.manage",
+  "platform.branding.read",
+  "platform.team.read",
+  "platform.team.manage",
+  "platform.security.read",
+  "platform.sessions.revoke",
+  "platform.audit.read",
+  "platform.reports.read",
+  "platform.reports.export",
+  "platform.system.read",
+  "platform.jobs.retry",
+  "platform.notifications.read",
+  "platform.notifications.manage",
+  "platform.settings.read",
+  "platform.settings.update",
+  "platform.search.read",
+] as const;
+
+export type PlatformPermissionCode = (typeof ALL_PLATFORM_PERMISSION_CODES)[number];
+
 export type ResourceScopeType =
   "TENANT" | "COMPANY" | "BRANCH" | "PLANT" | "WAREHOUSE" | "DEPARTMENT" | "PROJECT";
 

@@ -2,25 +2,64 @@ import type {
   ApiResponse,
   AuthStepResponse,
   AuthenticationRealm,
+  BillingCycle,
+  BrandingOverviewItem,
+  ClientAdministratorItem,
   CsrfTokenResponse,
+  DateRangePreset,
+  DomainRegistryItem,
+  DomainVerificationStatus,
   EligibleCompanyOption,
   EligibleTenantOption,
+  EntitlementOverviewItem,
+  EntitlementType,
+  GlobalSearchResult,
   HealthLiveResponse,
   HealthReadyResponse,
   InvitationVerificationResponse,
   LoginAttemptHistoryItem,
   MfaConfirmResult,
   MfaSetupChallengePayload,
+  ModuleAdoptionItem,
+  ModuleRegistryOverviewItem,
+  OperationalExportRecord,
+  OperationalReportCatalogItem,
+  OperationalReportPreview,
+  OrganizationDetailResponse,
+  OrganizationListItem,
   PaginatedResult,
+  PlanCatalogItem,
+  PlanDistributionItem,
   PlantivoErrorCode,
+  PlatformAuditLogItem,
+  PlatformBackgroundJobItem,
+  PlatformDashboardSummaryResponse,
+  PlatformDashboardTrendsResponse,
   PlatformMeResponse,
+  PlatformNotificationItem,
+  PlatformPermissionCode,
+  PlatformRole,
+  PlatformSecurityEventItem,
+  PlatformSecuritySummaryResponse,
+  PlatformSessionAdminItem,
+  PlatformSettingHistoryItem,
+  PlatformSettingsState,
+  PlatformSystemHealthResponse,
+  PlatformTeamMemberItem,
+  ProvisionTenantRequest,
+  ProvisionTenantResult,
   PublicBrandingResponse,
   SecurityEventItem,
   SessionDeviceSummary,
+  SubscriptionOverviewItem,
+  SubscriptionStatus,
   SystemStatusResponse,
   TenantEntitlementsSummary,
   TenantMeResponse,
+  TenantStatus,
   TenantUsageSummary,
+  UsageOverviewItem,
+  UsageResourceType,
   VerificationJobRequest,
   VerificationJobResponse,
 } from "@plantivo/contracts";
@@ -647,5 +686,597 @@ export class PlantivoApiClient {
         `/tenant/auth/security-events${qStr ? `?${qStr}` : ""}`,
       );
     },
+  };
+
+  private buildQs(params?: Record<string, string | number | boolean | undefined | null>): string {
+    if (!params) return "";
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) {
+      if (v !== undefined && v !== null && String(v).trim() !== "") {
+        qs.set(k, String(v));
+      }
+    }
+    const str = qs.toString();
+    return str ? `?${str}` : "";
+  }
+
+  // ============================================================================
+  // PLANTIVO PLATFORM CONSOLE API (/api/v1/platform/*)
+  // ============================================================================
+  readonly platformConsole = {
+    getDashboardSummary: (query?: { preset?: DateRangePreset; from?: string; to?: string }) =>
+      this.rawRequest<PlatformDashboardSummaryResponse>(
+        `/platform/dashboard/summary${this.buildQs(query)}`,
+      ),
+    getDashboardTrends: (query?: { preset?: DateRangePreset; from?: string; to?: string }) =>
+      this.rawRequest<PlatformDashboardTrendsResponse>(
+        `/platform/dashboard/trends${this.buildQs(query)}`,
+      ),
+    getPlanDistribution: () =>
+      this.rawRequest<PlanDistributionItem[]>("/platform/dashboard/plan-distribution"),
+    getModuleAdoption: () =>
+      this.rawRequest<ModuleAdoptionItem[]>("/platform/dashboard/module-adoption"),
+    getDashboardAlerts: () =>
+      this.rawRequest<PlatformNotificationItem[]>("/platform/dashboard/alerts"),
+
+    checkTenantAvailability: (query: {
+      slug?: string;
+      tenantCode?: string;
+      subdomainSlug?: string;
+    }) =>
+      this.rawRequest<{
+        slugAvailable: boolean;
+        tenantCodeAvailable: boolean;
+        subdomainAvailable: boolean;
+        proposedHostname: string | null;
+      }>(`/platform/tenants/check-availability${this.buildQs(query)}`),
+
+    listOrganizations: (query?: {
+      page?: number;
+      pageSize?: number;
+      search?: string;
+      status?: TenantStatus | "";
+      subscriptionStatus?: SubscriptionStatus | "";
+      planCode?: string;
+      industry?: string;
+      domainStatus?: DomainVerificationStatus | "";
+      usageThreshold?: "all" | "approaching" | "reached" | "over";
+      createdFrom?: string;
+      createdTo?: string;
+      expiryBefore?: string;
+      sortBy?: string;
+      sortDir?: "asc" | "desc";
+    }) =>
+      this.rawRequest<PaginatedResult<OrganizationListItem>>(
+        `/platform/tenants${this.buildQs(query)}`,
+      ),
+
+    provisionOrganization: (body: ProvisionTenantRequest) =>
+      this.rawRequest<ProvisionTenantResult>("/platform/tenants/provision", {
+        method: "POST",
+        body: JSON.stringify(body),
+        csrfRealm: "PLATFORM",
+      }),
+
+    getOrganizationDetail: (tenantId: string) =>
+      this.rawRequest<OrganizationDetailResponse>(
+        `/platform/tenants/${encodeURIComponent(tenantId)}`,
+      ),
+
+    updateOrganization: (
+      tenantId: string,
+      body: {
+        displayName: string;
+        legalName?: string | null;
+        industry: string;
+        country?: string | null;
+        defaultTimezone: string;
+        defaultCurrency: string;
+        defaultLanguage: string;
+        primaryContactEmail?: string | null;
+        primaryContactPhone?: string | null;
+        expectedVersion: number;
+      },
+    ) =>
+      this.rawRequest<OrganizationDetailResponse["organization"]>(
+        `/platform/tenants/${encodeURIComponent(tenantId)}`,
+        { method: "PATCH", body: JSON.stringify(body), csrfRealm: "PLATFORM" },
+      ),
+
+    suspendOrganization: (
+      tenantId: string,
+      body: {
+        confirmOrganizationName: string;
+        reason: string;
+        referenceCode?: string;
+        expectedVersion: number;
+      },
+    ) =>
+      this.rawRequest<{
+        tenantId: string;
+        previousStatus: TenantStatus;
+        newStatus: TenantStatus;
+        newVersion: number;
+        revokedSessionsCount: number;
+      }>(`/platform/tenants/${encodeURIComponent(tenantId)}/suspend`, {
+        method: "POST",
+        body: JSON.stringify(body),
+        csrfRealm: "PLATFORM",
+      }),
+
+    reactivateOrganization: (
+      tenantId: string,
+      body: { reason: string; targetStatus?: "ACTIVE" | "TRIAL"; expectedVersion: number },
+    ) =>
+      this.rawRequest<{
+        tenantId: string;
+        previousStatus: TenantStatus;
+        newStatus: TenantStatus;
+        newVersion: number;
+        revokedSessionsCount: number;
+      }>(`/platform/tenants/${encodeURIComponent(tenantId)}/reactivate`, {
+        method: "POST",
+        body: JSON.stringify(body),
+        csrfRealm: "PLATFORM",
+      }),
+
+    archiveOrganization: (
+      tenantId: string,
+      body: { confirmOrganizationName: string; reason: string; expectedVersion: number },
+    ) =>
+      this.rawRequest<{
+        tenantId: string;
+        previousStatus: TenantStatus;
+        newStatus: TenantStatus;
+        newVersion: number;
+        revokedSessionsCount: number;
+      }>(`/platform/tenants/${encodeURIComponent(tenantId)}/archive`, {
+        method: "POST",
+        body: JSON.stringify(body),
+        csrfRealm: "PLATFORM",
+      }),
+
+    // Client Administrators
+    listClientAdministrators: (query?: {
+      tenantId?: string;
+      search?: string;
+      invitationStatus?: string;
+      membershipStatus?: string;
+      page?: number;
+      pageSize?: number;
+    }) =>
+      this.rawRequest<PaginatedResult<ClientAdministratorItem>>(
+        `/platform/client-administrators${this.buildQs(query)}`,
+      ),
+
+    inviteClientAdministrator: (
+      tenantId: string,
+      body: {
+        fullName: string;
+        email: string;
+        companyId: string;
+        employeeCode: string;
+        role?: "OWNER" | "ADMIN";
+      },
+    ) =>
+      this.rawRequest<{ invitationId: string; userId: string; emailDispatched: boolean }>(
+        `/platform/tenants/${encodeURIComponent(tenantId)}/administrators/invite`,
+        { method: "POST", body: JSON.stringify(body), csrfRealm: "PLATFORM" },
+      ),
+
+    resendClientInvitation: (invitationId: string) =>
+      this.rawRequest<{ invitationId: string; emailDispatched: boolean }>(
+        `/platform/invitations/${encodeURIComponent(invitationId)}/resend`,
+        { method: "POST", body: JSON.stringify({}), csrfRealm: "PLATFORM" },
+      ),
+
+    revokeClientInvitation: (invitationId: string, body?: { reason?: string }) =>
+      this.rawRequest<{ invitationId: string; revoked: true }>(
+        `/platform/invitations/${encodeURIComponent(invitationId)}/revoke`,
+        { method: "POST", body: JSON.stringify(body ?? {}), csrfRealm: "PLATFORM" },
+      ),
+
+    setClientAdminStatus: (
+      tenantId: string,
+      membershipId: string,
+      body: { status: "active" | "suspended"; reason: string },
+    ) =>
+      this.rawRequest<{ tenantMembershipId: string; previousStatus: string; newStatus: string }>(
+        `/platform/tenants/${encodeURIComponent(tenantId)}/administrators/${encodeURIComponent(membershipId)}/status`,
+        { method: "POST", body: JSON.stringify(body), csrfRealm: "PLATFORM" },
+      ),
+
+    // Subscriptions & Plans
+    listSubscriptions: (query?: {
+      status?: string;
+      expiringWithinDays?: number;
+      search?: string;
+      page?: number;
+      pageSize?: number;
+    }) =>
+      this.rawRequest<PaginatedResult<SubscriptionOverviewItem>>(
+        `/platform/subscriptions${this.buildQs(query)}`,
+      ),
+
+    getSubscriptionDetail: (subscriptionId: string) =>
+      this.rawRequest<{
+        subscription: SubscriptionOverviewItem;
+        history: Array<{
+          subscriptionId: string;
+          planCode: string;
+          planName: string;
+          planVersion: number;
+          subscriptionStatus: SubscriptionStatus;
+          startsAt: string;
+          currentPeriodStart: string;
+          currentPeriodEnd: string;
+          createdAt: string;
+        }>;
+      }>(`/platform/subscriptions/${encodeURIComponent(subscriptionId)}`),
+
+    listPlans: () => this.rawRequest<PlanCatalogItem[]>("/platform/plans"),
+
+    assignSubscription: (
+      tenantId: string,
+      body: {
+        planVersionId: string;
+        subscriptionStatus?: "TRIALING" | "ACTIVE" | "PAST_DUE" | "GRACE_PERIOD";
+        billingCycle?: BillingCycle;
+        startsAt?: string;
+        trialEndsAt?: string | null;
+        periodEnd: string;
+        reason: string;
+      },
+    ) =>
+      this.rawRequest<{
+        subscriptionId: string;
+        previousPlanCode: string | null;
+        newPlanCode: string;
+        newPlanVersion: number;
+        subscriptionStatus: SubscriptionStatus;
+      }>(`/platform/tenants/${encodeURIComponent(tenantId)}/subscription/assign`, {
+        method: "POST",
+        body: JSON.stringify(body),
+        csrfRealm: "PLATFORM",
+      }),
+
+    // Modules & Entitlements
+    listModules: () => this.rawRequest<ModuleRegistryOverviewItem[]>("/platform/modules"),
+
+    getModuleDetail: (moduleId: string) =>
+      this.rawRequest<{
+        module: ModuleRegistryOverviewItem;
+        tenantOverrides: EntitlementOverviewItem[];
+      }>(`/platform/modules/${encodeURIComponent(moduleId)}`),
+
+    listEntitlements: (query?: { tenantId?: string; moduleId?: string }) =>
+      this.rawRequest<EntitlementOverviewItem[]>(
+        `/platform/entitlements${this.buildQs(query)}`,
+      ),
+
+    upsertEntitlement: (
+      tenantId: string,
+      body: {
+        moduleId: string;
+        entitlementType: EntitlementType;
+        effectiveFrom?: string;
+        effectiveUntil?: string | null;
+        reason: string;
+        enableMissingDependencies?: boolean;
+      },
+    ) =>
+      this.rawRequest<{
+        entitlementId: string;
+        moduleCode: string;
+        entitlementType: EntitlementType;
+        enabledDependencies: string[];
+      }>(`/platform/tenants/${encodeURIComponent(tenantId)}/entitlements`, {
+        method: "POST",
+        body: JSON.stringify(body),
+        csrfRealm: "PLATFORM",
+      }),
+
+    patchEntitlement: (
+      entitlementId: string,
+      body: {
+        entitlementType?: EntitlementType;
+        effectiveUntil?: string | null;
+        reason: string;
+      },
+    ) =>
+      this.rawRequest<{
+        entitlementId: string;
+        moduleCode: string;
+        entitlementType: EntitlementType;
+      }>(`/platform/entitlements/${encodeURIComponent(entitlementId)}`, {
+        method: "PATCH",
+        body: JSON.stringify(body),
+        csrfRealm: "PLATFORM",
+      }),
+
+    revokeEntitlement: (tenantId: string, entitlementId: string, reason: string) =>
+      this.rawRequest<{ entitlementId: string; restoredPlanDefault: boolean }>(
+        `/platform/tenants/${encodeURIComponent(tenantId)}/entitlements/${encodeURIComponent(entitlementId)}`,
+        { method: "DELETE", body: JSON.stringify({ reason }), csrfRealm: "PLATFORM" },
+      ),
+
+    // Usage & Limits
+    listUsage: (query?: {
+      tenantId?: string;
+      resourceType?: UsageResourceType | "";
+      status?: string;
+      unlimitedFilter?: "all" | "unlimited" | "limited";
+    }) =>
+      this.rawRequest<{
+        items: UsageOverviewItem[];
+        summary: {
+          totalTrackedMetrics: number;
+          approachingLimitCount: number;
+          limitReachedCount: number;
+          overLimitCount: number;
+          unlimitedCount: number;
+        };
+      }>(`/platform/usage${this.buildQs(query)}`),
+
+    updateUsageLimit: (
+      tenantId: string,
+      resourceType: UsageResourceType,
+      body: { isUnlimited: boolean; limitValue: number | null; reason: string },
+    ) =>
+      this.rawRequest<UsageOverviewItem>(
+        `/platform/tenants/${encodeURIComponent(tenantId)}/usage-limits/${encodeURIComponent(resourceType)}`,
+        { method: "PUT", body: JSON.stringify(body), csrfRealm: "PLATFORM" },
+      ),
+
+    // Domains & Branding
+    listDomains: (query?: {
+      tenantId?: string;
+      verificationStatus?: DomainVerificationStatus | "";
+      domainType?: "SUBDOMAIN" | "CUSTOM_DOMAIN" | "";
+      search?: string;
+    }) =>
+      this.rawRequest<DomainRegistryItem[]>(`/platform/domains${this.buildQs(query)}`),
+
+    getDomainDetail: (domainId: string) =>
+      this.rawRequest<DomainRegistryItem>(`/platform/domains/${encodeURIComponent(domainId)}`),
+
+    registerDomain: (
+      tenantId: string,
+      body: {
+        domainType: "SUBDOMAIN" | "CUSTOM_DOMAIN";
+        subdomainSlug?: string;
+        hostname?: string;
+        isPrimary?: boolean;
+      },
+    ) =>
+      this.rawRequest<DomainRegistryItem>(
+        `/platform/tenants/${encodeURIComponent(tenantId)}/domains`,
+        { method: "POST", body: JSON.stringify(body), csrfRealm: "PLATFORM" },
+      ),
+
+    setPrimaryDomain: (tenantId: string, domainId: string) =>
+      this.rawRequest<DomainRegistryItem>(
+        `/platform/tenants/${encodeURIComponent(tenantId)}/domains/${encodeURIComponent(domainId)}/primary`,
+        { method: "POST", body: JSON.stringify({}), csrfRealm: "PLATFORM" },
+      ),
+
+    removePendingDomain: (tenantId: string, domainId: string) =>
+      this.rawRequest<{ domainId: string; removed: boolean }>(
+        `/platform/tenants/${encodeURIComponent(tenantId)}/domains/${encodeURIComponent(domainId)}`,
+        { method: "DELETE", body: JSON.stringify({}), csrfRealm: "PLATFORM" },
+      ),
+
+    listBranding: (tenantId?: string) =>
+      this.rawRequest<BrandingOverviewItem[]>(
+        `/platform/branding${this.buildQs(tenantId ? { tenantId } : undefined)}`,
+      ),
+
+    // Platform Team
+    listTeam: () => this.rawRequest<PlatformTeamMemberItem[]>("/platform/team"),
+    getTeamPermissions: () =>
+      this.rawRequest<Record<PlatformRole, PlatformPermissionCode[]>>(
+        "/platform/team/permissions",
+      ),
+    getTeamMember: (membershipId: string) =>
+      this.rawRequest<PlatformTeamMemberItem>(
+        `/platform/team/${encodeURIComponent(membershipId)}`,
+      ),
+    inviteTeamMember: (body: {
+      fullName: string;
+      email: string;
+      platformRole: PlatformRole;
+    }) =>
+      this.rawRequest<{
+        membershipId: string;
+        userId: string;
+        invitationId: string;
+        emailDispatched: boolean;
+      }>("/platform/team/invite", {
+        method: "POST",
+        body: JSON.stringify(body),
+        csrfRealm: "PLATFORM",
+      }),
+    updateTeamRole: (
+      membershipId: string,
+      body: { platformRole: PlatformRole; reason: string },
+    ) =>
+      this.rawRequest<{
+        membershipId: string;
+        previousRole: PlatformRole;
+        newRole: PlatformRole;
+      }>(`/platform/team/${encodeURIComponent(membershipId)}/role`, {
+        method: "PATCH",
+        body: JSON.stringify(body),
+        csrfRealm: "PLATFORM",
+      }),
+    setTeamMemberStatus: (
+      membershipId: string,
+      body: { status: "active" | "suspended"; reason: string },
+    ) =>
+      this.rawRequest<{
+        membershipId: string;
+        previousStatus: string;
+        newStatus: string;
+      }>(`/platform/team/${encodeURIComponent(membershipId)}/status`, {
+        method: "POST",
+        body: JSON.stringify(body),
+        csrfRealm: "PLATFORM",
+      }),
+    revokeTeamMemberSessions: (membershipId: string) =>
+      this.rawRequest<{ membershipId: string; revokedCount: number }>(
+        `/platform/team/${encodeURIComponent(membershipId)}/revoke-sessions`,
+        { method: "POST", body: JSON.stringify({}), csrfRealm: "PLATFORM" },
+      ),
+    resendTeamInvitation: (invitationId: string) =>
+      this.rawRequest<{ invitationId: string; emailDispatched: boolean }>(
+        `/platform/team/invitations/${encodeURIComponent(invitationId)}/resend`,
+        { method: "POST", body: JSON.stringify({}), csrfRealm: "PLATFORM" },
+      ),
+    revokeTeamInvitation: (invitationId: string) =>
+      this.rawRequest<{ invitationId: string; revoked: boolean }>(
+        `/platform/team/invitations/${encodeURIComponent(invitationId)}/revoke`,
+        { method: "POST", body: JSON.stringify({}), csrfRealm: "PLATFORM" },
+      ),
+
+    // Notifications & Search
+    listNotifications: (query?: {
+      category?: string;
+      severity?: string;
+      unreadOnly?: boolean;
+      page?: number;
+      pageSize?: number;
+    }) =>
+      this.rawRequest<PaginatedResult<PlatformNotificationItem>>(
+        `/platform/notifications${this.buildQs(query)}`,
+      ),
+    getUnreadNotificationCount: () =>
+      this.rawRequest<{ unreadCount: number }>("/platform/notifications/unread-count"),
+    markNotificationRead: (notificationId: string) =>
+      this.rawRequest<{ notificationId: string; readAt: string }>(
+        `/platform/notifications/${encodeURIComponent(notificationId)}/read`,
+        { method: "POST", body: JSON.stringify({}), csrfRealm: "PLATFORM" },
+      ),
+    markAllNotificationsRead: () =>
+      this.rawRequest<{ markedCount: number }>("/platform/notifications/read-all", {
+        method: "POST",
+        body: JSON.stringify({}),
+        csrfRealm: "PLATFORM",
+      }),
+    search: (q: string) =>
+      this.rawRequest<GlobalSearchResult>(`/platform/search${this.buildQs({ q })}`),
+
+    // Security, Sessions & Audit Logs
+    getSecuritySummary: () =>
+      this.rawRequest<PlatformSecuritySummaryResponse>("/platform/security/summary"),
+    listSecurityEvents: (query?: {
+      eventType?: string;
+      severity?: string;
+      actorId?: string;
+      from?: string;
+      to?: string;
+      page?: number;
+      pageSize?: number;
+    }) =>
+      this.rawRequest<PaginatedResult<PlatformSecurityEventItem>>(
+        `/platform/security/events${this.buildQs(query)}`,
+      ),
+    listAllSessions: () =>
+      this.rawRequest<PlatformSessionAdminItem[]>("/platform/security/sessions"),
+    revokeAdminSession: (sessionId: string) =>
+      this.rawRequest<{ sessionId: string; revoked: boolean }>(
+        `/platform/security/sessions/${encodeURIComponent(sessionId)}/revoke`,
+        { method: "POST", body: JSON.stringify({}), csrfRealm: "PLATFORM" },
+      ),
+    listAuditLogs: (query?: {
+      tenantId?: string;
+      actorId?: string;
+      action?: string;
+      outcome?: "success" | "denied" | "failure" | "";
+      from?: string;
+      to?: string;
+      page?: number;
+      pageSize?: number;
+    }) =>
+      this.rawRequest<PaginatedResult<PlatformAuditLogItem>>(
+        `/platform/audit-logs${this.buildQs(query)}`,
+      ),
+    getAuditLogDetail: (eventId: string) =>
+      this.rawRequest<PlatformAuditLogItem>(
+        `/platform/audit-logs/${encodeURIComponent(eventId)}`,
+      ),
+    buildAuditExportUrl: (query?: {
+      tenantId?: string;
+      action?: string;
+      from?: string;
+      to?: string;
+    }) => `${this.baseUrl}/platform/audit-logs/export${this.buildQs(query)}`,
+
+    // System Health, Jobs & Settings
+    getSystemHealth: () =>
+      this.rawRequest<PlatformSystemHealthResponse>("/platform/system/health"),
+    listBackgroundJobs: (query?: {
+      queueName?: string;
+      status?: string;
+      tenantId?: string;
+      limit?: number;
+    }) =>
+      this.rawRequest<PlatformBackgroundJobItem[]>(
+        `/platform/system/jobs${this.buildQs(query)}`,
+      ),
+    getBackgroundJobDetail: (jobId: string) =>
+      this.rawRequest<PlatformBackgroundJobItem>(
+        `/platform/system/jobs/${encodeURIComponent(jobId)}`,
+      ),
+    retryBackgroundJob: (
+      jobId: string,
+      body: { queueName: "tenant-verification" | "platform-notifications"; reason: string },
+    ) =>
+      this.rawRequest<{ jobId: string; queueName: string; newState: string }>(
+        `/platform/system/jobs/${encodeURIComponent(jobId)}/retry`,
+        { method: "POST", body: JSON.stringify(body), csrfRealm: "PLATFORM" },
+      ),
+    getSettings: () => this.rawRequest<PlatformSettingsState>("/platform/settings"),
+    updateSettings: (body: {
+      general?: PlatformSettingsState["general"];
+      organizationDefaults?: PlatformSettingsState["organizationDefaults"];
+      notifications?: PlatformSettingsState["notifications"];
+      reason: string;
+    }) =>
+      this.rawRequest<PlatformSettingsState>("/platform/settings", {
+        method: "PATCH",
+        body: JSON.stringify(body),
+        csrfRealm: "PLATFORM",
+      }),
+    listSettingsHistory: (query?: { settingKey?: string; page?: number; pageSize?: number }) =>
+      this.rawRequest<PaginatedResult<PlatformSettingHistoryItem>>(
+        `/platform/settings/history${this.buildQs(query)}`,
+      ),
+
+    // Operational Reports & Exports
+    listReports: () =>
+      this.rawRequest<OperationalReportCatalogItem[]>("/platform/reports"),
+    previewReport: (
+      reportCode: OperationalReportCatalogItem["reportCode"],
+      query?: { tenantId?: string; status?: string; from?: string; to?: string },
+    ) =>
+      this.rawRequest<OperationalReportPreview>(
+        `/platform/reports/${encodeURIComponent(reportCode)}/preview${this.buildQs(query)}`,
+      ),
+    exportReport: (
+      reportCode: OperationalReportCatalogItem["reportCode"],
+      body: {
+        format: "csv" | "xlsx";
+        tenantId?: string;
+        status?: string;
+        from?: string;
+        to?: string;
+      },
+    ) =>
+      this.rawRequest<OperationalExportRecord>(
+        `/platform/reports/${encodeURIComponent(reportCode)}/export`,
+        { method: "POST", body: JSON.stringify(body), csrfRealm: "PLATFORM" },
+      ),
+    buildExportDownloadUrl: (exportId: string) =>
+      `${this.baseUrl}/platform/exports/${encodeURIComponent(exportId)}/download`,
   };
 }

@@ -9,6 +9,7 @@ import { createPlatformAuthRouter } from "./modules/auth/platform/platform-auth.
 import { createTenantAuthRouter } from "./modules/auth/tenant/tenant-auth.routes.js";
 import { createBrandingRouter } from "./modules/branding/branding.routes.js";
 import { createHealthRouter } from "./modules/health/health.routes.js";
+import { createPlatformConsoleRouter } from "./modules/platform/console/console.routes.js";
 import { createSystemRouter } from "./modules/platform/system.routes.js";
 import { createTenantFoundationRouter } from "./modules/tenancy/tenant.routes.js";
 import { createSecurityMiddleware } from "./security/headers-and-limits.js";
@@ -38,6 +39,14 @@ export function createApiApp(deps: ApiDependencies): Express {
   v1.use(
     "/platform/auth",
     createPlatformAuthRouter({
+      platformPool: deps.platformPool ?? deps.pool,
+      config: deps.config,
+      enqueueEmailJob: deps.enqueueAuthEmailJob,
+    }),
+  );
+  v1.use(
+    "/platform",
+    createPlatformConsoleRouter({
       platformPool: deps.platformPool ?? deps.pool,
       config: deps.config,
       enqueueEmailJob: deps.enqueueAuthEmailJob,

@@ -3,8 +3,10 @@ import {
   bigint,
   boolean,
   check,
+  date,
   index,
   integer,
+  jsonb,
   text,
   timestamp,
   unique,
@@ -32,7 +34,15 @@ export const tenants = platformSchema.table(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
     suspendedAt: timestamp("suspended_at", { withTimezone: true }),
     suspensionReason: text("suspension_reason"),
+    suspensionReference: text("suspension_reference"),
+    suspendedBy: uuid("suspended_by").references(() => users.id, { onDelete: "restrict" }),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
+    archivedBy: uuid("archived_by").references(() => users.id, { onDelete: "restrict" }),
+    archiveReason: text("archive_reason"),
+    country: text("country"),
+    primaryContactEmail: text("primary_contact_email"),
+    primaryContactPhone: text("primary_contact_phone"),
+    version: integer("version").notNull().default(1),
   },
   (t) => [
     uniqueIndex("uq_platform_tenants_code").on(t.tenantCode),
@@ -387,5 +397,220 @@ export const platformMemberships = platformSchema.table(
       "chk_platform_memberships_dates",
       sql`${t.validUntil} IS NULL OR ${t.validUntil} > ${t.validFrom}`,
     ),
+  ],
+);
+
+// ==============================================================================
+// Phase 3 Platform Console Operations, Lifecycle, Settings & Notifications
+// ==============================================================================
+
+export const tenantStatusHistory = platformSchema.table(
+  "tenant_status_history",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "restrict" }),
+    previousStatus: text("previous_status").notNull(),
+    newStatus: text("new_status").notNull(),
+    reason: text("reason").notNull(),
+    referenceCode: text("reference_code"),
+    actorId: uuid("actor_id").references(() => users.id, { onDelete: "restrict" }),
+    requestId: text("request_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_platform_tenant_status_history_tenant_time").on(t.tenantId, t.createdAt),
+    check(
+      "chk_platform_tsh_prev_status",
+      sql`${t.previousStatus} IN ('PROVISIONING', 'TRIAL', 'ACTIVE', 'SUSPENDED', 'ARCHIVED')`,
+    ),
+    check(
+      "chk_platform_tsh_new_status",
+      sql`${t.newStatus} IN ('PROVISIONING', 'TRIAL', 'ACTIVE', 'SUSPENDED', 'ARCHIVED')`,
+    ),
+  ],
+);
+
+export const platformNotifications = platformSchema.table(
+  "platform_notifications",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    category: text("category").notNull(),
+    severity: text("severity").notNull().default("info"),
+    title: text("title").notNull(),
+    message: text("message").notNull(),
+    relatedTenantId: uuid("related_tenant_id").references(() => tenants.id, {
+      onDelete: "set null",
+    }),
+    relatedResource: text("related_resource"),
+    targetRoles: text("target_roles")
+      .array()
+      .notNull()
+      .default(sql`ARRAY['PLATFORM_OWNER', 'PLATFORM_ADMIN']::text[]`),
+    deduplicationKey: text("deduplication_key"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_platform_notifications_dedup")
+      .on(t.deduplicationKey)
+      .where(sql`${t.deduplicationKey} IS NOT NULL`),
+    index("idx_platform_notifications_created").on(t.createdAt),
+    check(
+      "chk_platform_notifications_severity",
+      sql`${t.severity} IN ('info', 'warning', 'high', 'critical')`,
+    ),
+  ],
+);
+
+export const platformNotificationRecipients = platformSchema.table(
+  "platform_notification_recipients",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    notificationId: uuid("notification_id")
+      .notNull()
+      .references(() => platformNotifications.id, { onDelete: "cascade" }),
+    platformMembershipId: uuid("platform_membership_id")
+      .notNull()
+      .references(() => platformMemberships.id, { onDelete: "cascade" }),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_platform_notif_recipients_notif_member").on(
+      t.notificationId,
+      t.platformMembershipId,
+    ),
+    index("idx_platform_notif_recipients_member").on(t.platformMembershipId, t.readAt),
+  ],
+);
+
+export const platformSettings = platformSchema.table(
+  "platform_settings",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    settingKey: text("setting_key").notNull(),
+    settingValue: jsonb("setting_value").notNull(),
+    version: integer("version").notNull().default(1),
+    updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "restrict" }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_platform_settings_key").on(t.settingKey),
+    check("chk_platform_settings_version", sql`${t.version} >= 1`),
+  ],
+);
+
+export const platformSettingHistory = platformSchema.table(
+  "platform_setting_history",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    settingKey: text("setting_key").notNull(),
+    previousSafeValue: jsonb("previous_safe_value"),
+    newSafeValue: jsonb("new_safe_value").notNull(),
+    actorId: uuid("actor_id").references(() => users.id, { onDelete: "restrict" }),
+    reason: text("reason"),
+    requestId: text("request_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("idx_platform_setting_history_key_time").on(t.settingKey, t.createdAt)],
+);
+
+export const provisioningOperations = platformSchema.table(
+  "provisioning_operations",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    idempotencyReference: text("idempotency_reference").notNull(),
+    requestFingerprint: text("request_fingerprint").notNull(),
+    tenantId: uuid("tenant_id").references(() => tenants.id, { onDelete: "restrict" }),
+    status: text("status").notNull().default("PENDING"),
+    initiatedBy: uuid("initiated_by").references(() => users.id, { onDelete: "restrict" }),
+    safeFailureCategory: text("safe_failure_category"),
+    responseSummary: jsonb("response_summary"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("uq_platform_provisioning_idempotency").on(t.idempotencyReference),
+    index("idx_platform_provisioning_tenant").on(t.tenantId),
+    check(
+      "chk_platform_provisioning_status",
+      sql`${t.status} IN ('PENDING', 'COMPLETED', 'FAILED')`,
+    ),
+  ],
+);
+
+export const moduleDependencies = platformSchema.table(
+  "module_dependencies",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    moduleId: uuid("module_id")
+      .notNull()
+      .references(() => modules.id, { onDelete: "cascade" }),
+    dependsOnModuleId: uuid("depends_on_module_id")
+      .notNull()
+      .references(() => modules.id, { onDelete: "cascade" }),
+    isMandatory: boolean("is_mandatory").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_platform_module_dependencies_pair").on(t.moduleId, t.dependsOnModuleId),
+    check(
+      "chk_platform_module_dependencies_distinct",
+      sql`${t.moduleId} <> ${t.dependsOnModuleId}`,
+    ),
+  ],
+);
+
+export const usageSnapshots = platformSchema.table(
+  "usage_snapshots",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "restrict" }),
+    resourceType: text("resource_type").notNull(),
+    quantity: bigint("quantity", { mode: "number" }).notNull().default(0),
+    snapshotDate: date("snapshot_date").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("uq_platform_usage_snapshots_tenant_resource_date").on(
+      t.tenantId,
+      t.resourceType,
+      t.snapshotDate,
+    ),
+    index("idx_platform_usage_snapshots_date").on(t.snapshotDate),
+    check("chk_platform_usage_snapshots_qty", sql`${t.quantity} >= 0`),
+    check(
+      "chk_platform_usage_snapshots_resource",
+      sql`${t.resourceType} IN ('MAX_USERS', 'MAX_COMPANIES', 'MAX_PLANTS', 'MAX_WAREHOUSES', 'STORAGE_BYTES', 'MONTHLY_API_CALLS', 'MONTHLY_EXPORTS')`,
+    ),
+  ],
+);
+
+export const platformExports = platformSchema.table(
+  "platform_exports",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    reportCode: text("report_code").notNull(),
+    format: text("format").notNull(),
+    filters: jsonb("filters").notNull().default({}),
+    rowCount: integer("row_count").notNull().default(0),
+    storageObjectKey: text("storage_object_key").notNull(),
+    requestedByMembershipId: uuid("requested_by_membership_id")
+      .notNull()
+      .references(() => platformMemberships.id, { onDelete: "restrict" }),
+    requestedByUserId: uuid("requested_by_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    requestId: text("request_id").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_platform_exports_requested_by").on(t.requestedByMembershipId, t.createdAt),
+    check("chk_platform_exports_format", sql`${t.format} IN ('csv', 'xlsx')`),
+    check("chk_platform_exports_rows", sql`${t.rowCount} >= 0`),
   ],
 );

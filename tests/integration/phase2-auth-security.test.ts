@@ -15,7 +15,7 @@ import { createSessionPrincipalResolver } from "../../apps/api/src/middleware/re
 import { processEmailDelivery } from "../../apps/worker/src/mailer.js";
 import { bootstrapPlatformOwner } from "../../scripts/auth/bootstrap-platform-owner.js";
 import { provisionTenantAdmin } from "../../scripts/auth/provision-tenant-admin.js";
-import { seedDevelopmentAuthFixtures } from "../../scripts/auth/seed-dev.js";
+import { PHASE2_SEED_IDS, seedDevelopmentAuthFixtures } from "../../scripts/auth/seed-dev.js";
 
 import { bootstrapTestDatabase, type IntegrationTestPools } from "./helpers/setup.js";
 
@@ -142,6 +142,7 @@ describe("Phase 2 Real PostgreSQL Auth Integration Suite (Groups A–K)", () => 
   const queuedDeliveries: string[] = [];
   const fixturePassword = `IntSuite-${crypto.randomBytes(10).toString("base64url")}!2026`;
   let platformSecretBase32 = "";
+  let multiTenantSecretBase32 = "";
   let platformConsoleCookieSnapshot: string[] = [];
   let tenantErpCookieSnapshot: string[] = [];
   const createdMailboxFiles: string[] = [];
@@ -157,6 +158,7 @@ describe("Phase 2 Real PostgreSQL Auth Integration Suite (Groups A–K)", () => 
       SMTP_HOST: "",
       LOCAL_MAILBOX_PATH: tmpMailboxDir,
       AUTH_RATE_LIMIT_LOGIN_MAX: 200,
+      RATE_LIMIT_MAX: 1000,
     };
 
     await seedDevelopmentAuthFixtures({
@@ -851,7 +853,8 @@ describe("Phase 2 Real PostgreSQL Auth Integration Suite (Groups A–K)", () => 
       challengeToken: stepUpChallenge,
     });
     expect(stepUpSetup.status).toBe(200);
-    const stepUpCode = generateOtp(stepUpSetup.body.data.manualKey as string);
+    multiTenantSecretBase32 = stepUpSetup.body.data.manualKey as string;
+    const stepUpCode = generateOtp(multiTenantSecretBase32, -1);
     const stepUpConfirm = await tenantAClient.post("/api/v1/tenant/auth/mfa/confirm", {
       challengeToken: stepUpChallenge,
       code: stepUpCode,
@@ -989,5 +992,229 @@ describe("Phase 2 Real PostgreSQL Auth Integration Suite (Groups A–K)", () => 
       [`%${fixturePassword}%`, `%${platformSecretBase32}%`],
     );
     expect(Number(auditLeakScan.rows[0]?.cnt ?? "0")).toBe(0);
+  });
+
+  it("Group L: Logout-all across realms, per-tenant & global account suspension, and expired subscription restrictions", async () => {
+    const setupClient = await pools.migratorPool.connect();
+    try {
+      // 1. Tenant logout-all revokes all active user sessions in TENANT realm
+      const t1 = new RealmHttpSession(
+        app,
+        "TENANT",
+        "demo-manufacturing.localhost:3000",
+        "http://demo-manufacturing.localhost:3000",
+      );
+      const t2 = new RealmHttpSession(
+        app,
+        "TENANT",
+        "demo-manufacturing.localhost:3000",
+        "http://demo-manufacturing.localhost:3000",
+      );
+      const l1 = await t1.post("/api/v1/tenant/auth/login", {
+        loginMethod: "email",
+        email: "operator.a1@plantivo-dev.test",
+        password: fixturePassword,
+      });
+      const l2 = await t2.post("/api/v1/tenant/auth/login", {
+        loginMethod: "email",
+        email: "operator.a1@plantivo-dev.test",
+        password: fixturePassword,
+      });
+      expect(l1.status).toBe(200);
+      expect(l2.status).toBe(200);
+
+      await t1.refreshCsrf();
+      const logoutAllTenant = await t1.post("/api/v1/tenant/auth/logout-all", {});
+      expect(logoutAllTenant.status).toBe(200);
+      expect((await t1.get("/api/v1/tenant/auth/me")).status).toBe(401);
+      expect((await t2.get("/api/v1/tenant/auth/me")).status).toBe(401);
+
+      // 2. Platform logout-all revokes active MFA-verified console session
+      const platClient = new RealmHttpSession(
+        app,
+        "PLATFORM",
+        "admin.localhost:3001",
+        "http://admin.localhost:3001",
+      );
+      const plLogin = await platClient.post("/api/v1/platform/auth/login", {
+        email: "platform.support@plantivo-dev.test",
+        password: fixturePassword,
+      });
+      expect(plLogin.status).toBe(200);
+      expect(plLogin.body.data.step).toBe("MFA_ENROLLMENT_REQUIRED");
+      await platClient.refreshCsrf();
+      const plSetup = await platClient.post("/api/v1/platform/auth/mfa/setup", {
+        challengeToken: plLogin.body.data.challengeToken,
+      });
+      expect(plSetup.status).toBe(200);
+      const plMfa = await platClient.post("/api/v1/platform/auth/mfa/confirm", {
+        challengeToken: plLogin.body.data.challengeToken,
+        code: generateOtp(plSetup.body.data.manualKey as string, 0),
+      });
+      expect(plMfa.status).toBe(200);
+      await platClient.refreshCsrf();
+      const logoutAllPlat = await platClient.post("/api/v1/platform/auth/logout-all", {});
+      expect(logoutAllPlat.status).toBe(200);
+      expect((await platClient.get("/api/v1/platform/auth/me")).status).toBe(401);
+
+      // 3. Per-tenant membership suspension blocks Tenant A while keeping Tenant B accessible
+      await setupClient.query(`SET ROLE plantivo_owner`);
+      await setupClient.query(
+        `UPDATE identity.tenant_memberships SET status = 'suspended' WHERE user_id = $1 AND tenant_id = $2`,
+        [PHASE2_SEED_IDS.users.multiTenantEmployee, SEED_IDS.tenants.tenantA],
+      );
+      await setupClient.query(`RESET ROLE`);
+
+      const suspendedA = new RealmHttpSession(
+        app,
+        "TENANT",
+        "demo-manufacturing.localhost:3000",
+        "http://demo-manufacturing.localhost:3000",
+      );
+      const suspARes = await suspendedA.post("/api/v1/tenant/auth/login", {
+        loginMethod: "email",
+        email: "multi.tenant@plantivo-dev.test",
+        password: fixturePassword,
+      });
+      expect(suspARes.status).toBe(200);
+      expect(suspARes.body.data.step).toBe("MFA_REQUIRED");
+      await suspendedA.refreshCsrf();
+      const suspAMfa = await suspendedA.post("/api/v1/tenant/auth/mfa/verify", {
+        challengeToken: suspARes.body.data.challengeToken,
+        code: generateOtp(multiTenantSecretBase32, 0),
+      });
+      expect(suspAMfa.status).toBe(403);
+      expect(suspAMfa.body.error.code).toBe("ACCOUNT_SUSPENDED");
+
+      const allowedB = new RealmHttpSession(
+        app,
+        "TENANT",
+        "demo-industries.localhost:3000",
+        "http://demo-industries.localhost:3000",
+      );
+      const okBRes = await allowedB.post("/api/v1/tenant/auth/login", {
+        loginMethod: "email",
+        email: "multi.tenant@plantivo-dev.test",
+        password: fixturePassword,
+      });
+      expect(okBRes.status).toBe(200);
+      expect(okBRes.body.data.step).toBe("MFA_REQUIRED");
+      await allowedB.refreshCsrf();
+      const okBMfa = await allowedB.post("/api/v1/tenant/auth/mfa/verify", {
+        challengeToken: okBRes.body.data.challengeToken,
+        code: generateOtp(multiTenantSecretBase32, 1),
+      });
+      expect(okBMfa.status).toBe(200);
+
+      // 4. Global user suspension rejects active sessions and fresh login
+      const activeUser = new RealmHttpSession(
+        app,
+        "TENANT",
+        "demo-manufacturing.localhost:3000",
+        "http://demo-manufacturing.localhost:3000",
+      );
+      const activeLogin = await activeUser.post("/api/v1/tenant/auth/login", {
+        loginMethod: "email",
+        email: "operator.a1@plantivo-dev.test",
+        password: fixturePassword,
+      });
+      expect(activeLogin.status).toBe(200);
+
+      await setupClient.query(`SET ROLE plantivo_owner`);
+      await setupClient.query(`UPDATE identity.users SET status = 'suspended' WHERE id = $1`, [
+        SEED_IDS.users.companyOperatorA1,
+      ]);
+      await setupClient.query(`RESET ROLE`);
+
+      const meAfterSusp = await activeUser.get("/api/v1/tenant/auth/me");
+      expect(meAfterSusp.status).toBe(403);
+      expect(meAfterSusp.body.error.code).toBe("ACCOUNT_SUSPENDED");
+
+      const freshSuspLogin = new RealmHttpSession(
+        app,
+        "TENANT",
+        "demo-manufacturing.localhost:3000",
+        "http://demo-manufacturing.localhost:3000",
+      );
+      const freshSuspRes = await freshSuspLogin.post("/api/v1/tenant/auth/login", {
+        loginMethod: "email",
+        email: "operator.a1@plantivo-dev.test",
+        password: fixturePassword,
+      });
+      expect(freshSuspRes.status).toBe(403);
+      expect(freshSuspRes.body.error.code).toBe("ACCOUNT_SUSPENDED");
+
+      // 5. Suspended tenant workspace returns ACCOUNT_RESTRICTED
+      await setupClient.query(`SET ROLE plantivo_owner`);
+      await setupClient.query(`UPDATE identity.users SET status = 'active'`);
+      await setupClient.query(`UPDATE identity.tenant_memberships SET status = 'active'`);
+      await setupClient.query(`UPDATE platform.tenants SET status = 'SUSPENDED' WHERE id = $1`, [
+        SEED_IDS.tenants.tenantA,
+      ]);
+      await setupClient.query(`RESET ROLE`);
+
+      const tenantSuspClient = new RealmHttpSession(
+        app,
+        "TENANT",
+        "demo-manufacturing.localhost:3000",
+        "http://demo-manufacturing.localhost:3000",
+      );
+      const tenantSuspRes = await tenantSuspClient.post("/api/v1/tenant/auth/login", {
+        loginMethod: "email",
+        email: "operator.a1@plantivo-dev.test",
+        password: fixturePassword,
+      });
+      expect(tenantSuspRes.status).toBe(200);
+      expect(tenantSuspRes.body.data.step).toBe("ACCOUNT_RESTRICTED");
+      expect(tenantSuspRes.body.data.redirectTo).toBe("/account-restricted");
+
+      // 6. Expired subscription redirects login to /subscription-expired while keeping /logout available
+      await setupClient.query(`SET ROLE plantivo_owner`);
+      await setupClient.query(`UPDATE platform.tenants SET status = 'ACTIVE' WHERE id = $1`, [
+        SEED_IDS.tenants.tenantA,
+      ]);
+      await setupClient.query(
+        `UPDATE platform.subscriptions SET subscription_status = 'EXPIRED' WHERE tenant_id = $1`,
+        [SEED_IDS.tenants.tenantA],
+      );
+      await setupClient.query(`RESET ROLE`);
+
+      const expClient = new RealmHttpSession(
+        app,
+        "TENANT",
+        "demo-manufacturing.localhost:3000",
+        "http://demo-manufacturing.localhost:3000",
+      );
+      const expLoginRes = await expClient.post("/api/v1/tenant/auth/login", {
+        loginMethod: "email",
+        email: "operator.a1@plantivo-dev.test",
+        password: fixturePassword,
+      });
+      expect(expLoginRes.status).toBe(200);
+      expect(expLoginRes.body.data.step).toBe("SUBSCRIPTION_EXPIRED");
+      expect(expLoginRes.body.data.redirectTo).toBe("/subscription-expired");
+      expect((await expClient.get("/api/v1/tenant/entitlements")).status).toBe(403);
+      await expClient.refreshCsrf();
+      expect((await expClient.post("/api/v1/tenant/auth/logout", {})).status).toBe(200);
+    } finally {
+      await setupClient.query(`SET ROLE plantivo_owner`).catch(() => undefined);
+      await setupClient.query(`UPDATE identity.users SET status = 'active'`).catch(() => undefined);
+      await setupClient
+        .query(`UPDATE identity.tenant_memberships SET status = 'active'`)
+        .catch(() => undefined);
+      await setupClient
+        .query(`UPDATE platform.tenants SET status = 'ACTIVE' WHERE id = $1`, [
+          SEED_IDS.tenants.tenantA,
+        ])
+        .catch(() => undefined);
+      await setupClient
+        .query(
+          `UPDATE platform.subscriptions SET subscription_status = 'ACTIVE' WHERE tenant_id = $1`,
+          [SEED_IDS.tenants.tenantA],
+        )
+        .catch(() => undefined);
+      await setupClient.query(`RESET ROLE`).catch(() => undefined);
+      setupClient.release();
+    }
   });
 });
