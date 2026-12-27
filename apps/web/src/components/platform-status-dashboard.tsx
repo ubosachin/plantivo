@@ -52,10 +52,12 @@ import {
   Cog,
   Database,
   Globe,
+  LogIn,
   RefreshCw,
   Server,
   ShieldCheck,
 } from "lucide-react";
+import Link from "next/link";
 import * as React from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
@@ -349,6 +351,14 @@ export function PlatformStatusDashboard({
                 Re-query live backend, database, worker, and tenant telemetry
               </TooltipContent>
             </Tooltip>
+            <Link
+              href="/login"
+              data-testid="status-signin-link"
+              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md bg-[var(--plantivo-primary)] px-3 text-xs font-medium text-white shadow-xs transition-colors hover:bg-[var(--plantivo-primary-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--plantivo-accent)] focus-visible:ring-offset-2"
+            >
+              <LogIn className="size-3.5" />
+              Sign In
+            </Link>
           </div>
         </div>
       </header>

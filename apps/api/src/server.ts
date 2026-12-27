@@ -4,6 +4,7 @@ import { createLogger } from "@plantivo/logger";
 import { createApiApp } from "./app.js";
 import { createApiBossClient } from "./infrastructure/boss.js";
 import { createApiDatabasePool } from "./infrastructure/db.js";
+import { createSessionPrincipalResolver } from "./middleware/request-context.js";
 
 async function startServer(): Promise<void> {
   const config = loadServerConfig();
@@ -14,15 +15,17 @@ async function startServer(): Promise<void> {
   });
 
   const dbHandle = createApiDatabasePool(config.DATABASE_URL);
+  const platformDbHandle = createApiDatabasePool(config.PLATFORM_DATABASE_URL);
   const bossHandle = await createApiBossClient(config, logger);
 
   const app = createApiApp({
     config,
     logger,
     pool: dbHandle.pool,
+    platformPool: platformDbHandle.pool,
     enqueueVerificationJob: bossHandle.enqueueVerificationJob,
-    // Phase 1 default: fail closed until Phase 2 authentication is implemented
-    principalResolver: () => null,
+    enqueueAuthEmailJob: bossHandle.enqueueAuthEmailJob,
+    principalResolver: createSessionPrincipalResolver(dbHandle.pool, config),
   });
 
   const server = app.listen(config.API_PORT, "0.0.0.0", () => {
@@ -36,7 +39,10 @@ async function startServer(): Promise<void> {
     logger.info({ signal }, "Shutting down Plantivo API server...");
     server.close(async () => {
       await bossHandle.close().catch(() => undefined);
-      await dbHandle.close().catch(() => undefined);
+      await Promise.all([
+        dbHandle.close().catch(() => undefined),
+        platformDbHandle.close().catch(() => undefined),
+      ]);
       logger.info("Plantivo API server shutdown complete");
       process.exit(0);
     });

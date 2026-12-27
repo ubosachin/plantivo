@@ -90,16 +90,18 @@ export function PlantivoBrandMark({
   subtitle = "One Platform. Every Operation.",
   primaryColor,
   accentColor,
+  inverted = false,
 }: {
   title?: string;
   subtitle?: string;
   primaryColor?: string;
   accentColor?: string;
+  inverted?: boolean;
 }) {
   return (
     <div className="flex items-center gap-3">
       <div
-        className="flex size-9 items-center justify-center rounded-lg text-white shadow-xs"
+        className="flex size-9 shrink-0 items-center justify-center rounded-lg text-white shadow-xs"
         style={{ backgroundColor: primaryColor ?? "var(--plantivo-primary)" }}
         aria-hidden="true"
       >
@@ -116,10 +118,20 @@ export function PlantivoBrandMark({
         </svg>
       </div>
       <div className="flex flex-col">
-        <span className="text-sm font-bold tracking-wider text-[var(--plantivo-text-primary)]">
+        <span
+          className={cn(
+            "text-sm font-bold tracking-wider",
+            inverted ? "text-white" : "text-[var(--plantivo-text-primary)]",
+          )}
+        >
           {title}
         </span>
-        <span className="text-[11px] font-medium text-[var(--plantivo-text-secondary)]">
+        <span
+          className={cn(
+            "text-[11px] font-medium",
+            inverted ? "text-slate-300" : "text-[var(--plantivo-text-secondary)]",
+          )}
+        >
           {subtitle}
         </span>
       </div>

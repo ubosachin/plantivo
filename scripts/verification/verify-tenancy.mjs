@@ -51,7 +51,6 @@ async function verifyTenancyFoundation() {
           "plan_versions",
           "plan_modules",
           "platform_memberships",
-          "users",
           "permissions",
           "platform_audit_logs",
           "worker_heartbeats",

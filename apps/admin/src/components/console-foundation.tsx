@@ -19,7 +19,8 @@ import {
   StatusIndicator,
 } from "@plantivo/ui";
 import { useQuery } from "@tanstack/react-query";
-import { Lock, RefreshCw, ShieldAlert } from "lucide-react";
+import { Lock, LogIn, RefreshCw, ShieldAlert } from "lucide-react";
+import Link from "next/link";
 import * as React from "react";
 
 export interface InitialAdminTelemetry {
@@ -73,7 +74,7 @@ export function ConsoleFoundation({
       <header className="border-b border-[var(--plantivo-border)] bg-[var(--plantivo-surface)]">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
           <PlantivoBrandMark title="PLANTIVO CONSOLE" subtitle="Platform Administration" />
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Badge variant="primary">Control Plane</Badge>
             <Badge variant={envLabel === "production" ? "danger" : "accent"}>{envLabel}</Badge>
             <Badge variant="neutral">v{versionLabel}</Badge>
@@ -86,6 +87,14 @@ export function ConsoleFoundation({
               <RefreshCw className={`size-3.5 ${statusQuery.isFetching ? "animate-spin" : ""}`} />
               Refresh
             </Button>
+            <Link
+              href="/login"
+              data-testid="console-signin-link"
+              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md bg-[#0B1725] px-3 text-xs font-medium text-white shadow-xs transition-colors hover:bg-[#122437]"
+            >
+              <LogIn className="size-3.5" />
+              Operator Sign In
+            </Link>
           </div>
         </div>
       </header>

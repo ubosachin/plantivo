@@ -115,6 +115,60 @@ export async function withCleanTransaction<T>(
     await client.query("ROLLBACK").catch(() => undefined);
     throw error;
   } finally {
+    await client
+      .query(
+        `SELECT
+          set_config('app.current_tenant_id', '', true),
+          set_config('app.current_company_id', '', true),
+          set_config('app.current_user_id', '', true),
+          set_config('app.current_plant_id', '', true),
+          set_config('app.current_scope_level', '', true)`,
+      )
+      .catch(() => undefined);
+    client.release();
+  }
+}
+
+export async function withUserTransaction<T>(
+  pool: Pool,
+  userId: string,
+  callback: (tx: { db: NodePgDatabase<typeof schema>; client: PoolClient }) => Promise<T>,
+): Promise<T> {
+  const userCheck = uuidSchema.safeParse(userId);
+  if (!userCheck.success) {
+    throw new InvalidDbContextError("Valid userId is required to establish user RLS context.");
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query(
+      `SELECT
+        set_config('app.current_tenant_id', '', true),
+        set_config('app.current_company_id', '', true),
+        set_config('app.current_user_id', $1, true),
+        set_config('app.current_plant_id', '', true),
+        set_config('app.current_scope_level', 'USER', true)`,
+      [userCheck.data],
+    );
+    const txDb = drizzle(client, { schema });
+    const result = await callback({ db: txDb, client });
+    await client.query("COMMIT");
+    return result;
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  } finally {
+    await client
+      .query(
+        `SELECT
+          set_config('app.current_tenant_id', '', true),
+          set_config('app.current_company_id', '', true),
+          set_config('app.current_user_id', '', true),
+          set_config('app.current_plant_id', '', true),
+          set_config('app.current_scope_level', '', true)`,
+      )
+      .catch(() => undefined);
     client.release();
   }
 }

@@ -47,6 +47,10 @@ export interface MembershipContext {
   }>;
 }
 
+export type AuthenticationRealm = "PLATFORM" | "TENANT";
+
+export type AuthenticationLevel = "PASSWORD_ONLY" | "MFA_VERIFIED" | "REAUTHENTICATED";
+
 export interface AuthenticatedPrincipal {
   principalType: "TENANT_USER";
   userId: string;
@@ -56,6 +60,13 @@ export interface AuthenticatedPrincipal {
   activeCompanyId: string | null;
   activePlantId: string | null;
   membership: MembershipContext;
+  sessionId?: string | undefined;
+  authenticationLevel?: AuthenticationLevel | undefined;
+  authenticatedAt?: string | undefined;
+  lastReauthenticatedAt?: string | null | undefined;
+  employeeCode?: string | null | undefined;
+  mfaEnabled?: boolean | undefined;
+  mfaRequiredByPolicy?: boolean | undefined;
 }
 
 export interface PlatformPrincipal {
@@ -64,7 +75,13 @@ export interface PlatformPrincipal {
   normalizedEmail: string;
   displayName: string;
   platformRole: PlatformRole;
-  status: "active" | "inactive" | "suspended";
+  status: "invited" | "active" | "inactive" | "suspended" | "disabled";
+  platformMembershipId?: string | undefined;
+  sessionId?: string | undefined;
+  authenticationLevel?: AuthenticationLevel | undefined;
+  authenticatedAt?: string | undefined;
+  lastReauthenticatedAt?: string | null | undefined;
+  mfaEnabled?: boolean | undefined;
 }
 
 export interface AuthorizationDecision {

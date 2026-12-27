@@ -16,4 +16,6 @@ backups/*.sql
 backups/*.tar.gz
 storage/local/*
 !storage/local/.gitkeep
+storage/mailbox/*
+!storage/mailbox/.gitkeep
 .DS_Store

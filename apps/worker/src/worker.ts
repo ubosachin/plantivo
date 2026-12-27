@@ -1,6 +1,7 @@
 import os from "node:os";
 
 import type { ServerConfig } from "@plantivo/config/server";
+import type { AuthEmailTemplateKey, AuthenticationRealm } from "@plantivo/contracts";
 import {
   createDatabasePool,
   recordAuditEvent,
@@ -12,12 +13,22 @@ import { uuidSchema } from "@plantivo/validation";
 import type { Pool } from "pg";
 import { PgBoss, type Job } from "pg-boss";
 
+import { processEmailDelivery, type EmailDeliveryResult } from "./mailer.js";
+
 export interface TenantVerificationJobPayload {
   idempotencyKey: string;
   note?: string | null;
   tenantId: string | null;
   requestId?: string;
   simulateFailure?: boolean;
+}
+
+export interface AuthEmailJobPayload {
+  deliveryId: string;
+  authenticationRealm: AuthenticationRealm;
+  tenantId: string | null;
+  templateKey: AuthEmailTemplateKey;
+  requestId: string;
 }
 
 export interface WorkerRuntimeHandle {
@@ -29,6 +40,8 @@ export interface WorkerRuntimeHandle {
     jobId: string,
     payload: TenantVerificationJobPayload,
   ) => Promise<{ skippedDuplicate: boolean; tenantId: string | null }>;
+  processAuthEmailJob: (deliveryId: string, requestId?: string) => Promise<EmailDeliveryResult>;
+  runAuthCleanup: () => Promise<void>;
   stop: () => Promise<void>;
 }
 
@@ -227,12 +240,36 @@ export async function createWorkerRuntime(options: {
     },
   );
 
+  await boss.work<AuthEmailJobPayload>(
+    "send-auth-email",
+    async (jobs: Job<AuthEmailJobPayload>[]) => {
+      for (const job of jobs) {
+        await processEmailDelivery({
+          pool,
+          config,
+          logger,
+          deliveryId: job.data.deliveryId,
+          requestId: job.data.requestId,
+        });
+      }
+    },
+  );
+
   await boss.work<Record<string, unknown>>("system-heartbeat", async (jobs) => {
     for (const job of jobs) {
       await recordHeartbeat("running");
       logger.debug({ jobId: job.id, workerId }, "Processed system heartbeat job");
     }
   });
+
+  async function runAuthCleanup(): Promise<void> {
+    await pool.query(`SELECT jobs.cleanup_expired_auth_artifacts(30)`).catch((err: unknown) => {
+      logger.warn(
+        { errorMessage: err instanceof Error ? err.message : String(err) },
+        "Auth artifact cleanup check warning",
+      );
+    });
+  }
 
   const interval = setInterval(() => {
     recordHeartbeat("running").catch((err: unknown) => {
@@ -250,6 +287,15 @@ export async function createWorkerRuntime(options: {
     pool,
     recordHeartbeat,
     processVerificationPayload,
+    processAuthEmailJob: (deliveryId: string, requestId?: string) =>
+      processEmailDelivery({
+        pool,
+        config,
+        logger,
+        deliveryId,
+        ...(requestId !== undefined ? { requestId } : {}),
+      }),
+    runAuthCleanup,
     stop: async () => {
       clearInterval(interval);
       await recordHeartbeat("stopped").catch(() => undefined);

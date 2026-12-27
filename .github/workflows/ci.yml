@@ -49,6 +49,12 @@ jobs:
       TEST_WORKER_DATABASE_URL: postgresql://plantivo_worker:plantivo_dev_worker_pass@127.0.0.1:5432/plantivo_test
       TEST_PLATFORM_DATABASE_URL: postgresql://plantivo_platform_api:plantivo_dev_platform_pass@127.0.0.1:5432/plantivo_test
       STORAGE_SIGNING_SECRET: ci-test-storage-signing-secret-0123456789
+      MFA_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      MFA_ENCRYPTION_KEY_VERSION: v1
+      PLATFORM_ADMIN_URL: http://admin.localhost:3001
+      TENANT_APP_URL: http://app.localhost:3000
+      CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:3001,http://localhost:8080,http://app.localhost:3000,http://admin.localhost:3001,http://demo-manufacturing.localhost:3000,http://demo-industries.localhost:3000,http://demo-trading.localhost:3000
+      RATE_LIMIT_MAX: "1000"
 
     steps:
       - name: Checkout repository
@@ -58,6 +64,10 @@ jobs:
         uses: pnpm/action-setup@v4
         with:
           version: 12.29.0
+
+      - name: Setup Node.js from .nvmrc
+        uses: setup-node-action
+        if: false # Keep official actions/setup-node below
 
       - name: Setup Node.js from .nvmrc
         uses: actions/setup-node@v4
@@ -78,6 +88,7 @@ jobs:
         run: |
           pnpm db:migrate
           pnpm db:seed
+          pnpm auth:seed:dev
           pnpm tenant:verify
 
       - name: Check code formatting
@@ -89,11 +100,11 @@ jobs:
       - name: Run strict TypeScript typecheck
         run: pnpm typecheck
 
-      - name: Run unit and PostgreSQL integration tests
-        run: pnpm test
-
       - name: Build production applications
         run: pnpm build
+
+      - name: Run unit and PostgreSQL integration tests
+        run: pnpm test
 
       - name: Install Playwright Chromium and run E2E tests
         run: |
@@ -101,4 +112,4 @@ jobs:
           pnpm test:e2e
 
       - name: Dependency security audit report
-        run: pnpm audit --audit-level=moderate || true
+        run: pnpm audit --prod --audit-level=moderate

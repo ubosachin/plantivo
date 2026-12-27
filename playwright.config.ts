@@ -21,6 +21,11 @@ export default defineConfig({
       timeout: 30000,
       stdout: "pipe",
       stderr: "pipe",
+      env: {
+        ...(process.env as Record<string, string>),
+        RATE_LIMIT_MAX: "1000",
+        AUTH_RATE_LIMIT_LOGIN_MAX: "100",
+      },
     },
     {
       command: "pnpm --filter @plantivo/web start",

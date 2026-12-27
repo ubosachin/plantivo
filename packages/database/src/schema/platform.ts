@@ -373,6 +373,7 @@ export const platformMemberships = platformSchema.table(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    unique("uq_platform_memberships_id_user").on(t.id, t.userId),
     uniqueIndex("uq_platform_memberships_user_role").on(t.userId, t.platformRole),
     check(
       "chk_platform_memberships_role",
@@ -380,7 +381,7 @@ export const platformMemberships = platformSchema.table(
     ),
     check(
       "chk_platform_memberships_status",
-      sql`${t.status} IN ('active', 'inactive', 'suspended')`,
+      sql`${t.status} IN ('invited', 'active', 'inactive', 'suspended', 'disabled')`,
     ),
     check(
       "chk_platform_memberships_dates",

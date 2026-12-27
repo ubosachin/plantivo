@@ -8,3 +8,4 @@ export * from "./components/input.js";
 export * from "./components/label.js";
 export * from "./components/overlays.js";
 export * from "./components/table.js";
+export * from "./components/auth.js";

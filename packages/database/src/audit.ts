@@ -1,7 +1,12 @@
-import type { AuditRecordInput } from "@plantivo/contracts";
+import type {
+  AuditRecordInput,
+  AuthSecuritySeverity,
+  AuthenticationRealm,
+} from "@plantivo/contracts";
 import type { PoolClient } from "pg";
 
-const SENSITIVE_KEY_PATTERN = /(password|secret|token|authorization|cookie|connectionString|key)/i;
+const SENSITIVE_KEY_PATTERN =
+  /(password|secret|token|authorization|cookie|connectionString|key|otp|totp|recoveryCode|qrCode|manualKey)/i;
 
 export function sanitizeAuditMetadata(
   metadata: Record<string, unknown> | undefined,
@@ -83,6 +88,49 @@ export async function recordAuditEvent(client: PoolClient, input: AuditRecordInp
       input.entityId,
       input.requestId,
       input.outcome,
+      JSON.stringify(safeMetadata),
+    ],
+  );
+}
+
+export interface SecurityEventInput {
+  userId?: string | null;
+  authenticationRealm: AuthenticationRealm;
+  tenantId?: string | null;
+  companyId?: string | null;
+  eventType: string;
+  severity?: AuthSecuritySeverity;
+  requestId: string;
+  safeMetadata?: Record<string, unknown>;
+}
+
+export async function recordSecurityEvent(
+  client: PoolClient,
+  input: SecurityEventInput,
+): Promise<void> {
+  const safeMetadata = sanitizeAuditMetadata(input.safeMetadata);
+  const tenantId = input.authenticationRealm === "PLATFORM" ? null : (input.tenantId ?? null);
+  const companyId = input.authenticationRealm === "PLATFORM" ? null : (input.companyId ?? null);
+
+  await client.query(
+    `INSERT INTO identity.security_events (
+      user_id,
+      authentication_realm,
+      tenant_id,
+      company_id,
+      event_type,
+      severity,
+      request_id,
+      safe_metadata
+    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb)`,
+    [
+      input.userId ?? null,
+      input.authenticationRealm,
+      tenantId,
+      companyId,
+      input.eventType,
+      input.severity ?? "info",
+      input.requestId,
       JSON.stringify(safeMetadata),
     ],
   );

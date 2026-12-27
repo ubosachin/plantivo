@@ -37,5 +37,6 @@ RUN groupadd --system --gid 1001 plantivo && useradd --system --uid 1001 --gid 1
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/packages ./packages
 COPY --from=build /app/apps/worker ./apps/worker
+RUN mkdir -p /app/storage/mailbox && chown -R plantivo:plantivo /app/storage
 USER plantivo
 CMD ["node", "apps/worker/dist/index.js"]

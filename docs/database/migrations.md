@@ -1,17 +1,22 @@
 # Database Migrations & Existing VATS Data Migration Strategy
 
-## Drizzle Migration Sequence
+## Drizzle Migration Sequence (`packages/database/drizzle/`)
 
 1. `0000_plantivo_foundation.sql`: Creates active schemas (`platform`, `core`, `identity`, `audit`, `jobs`) and all 30 Phase 1 tables, composite foreign keys, unique constraints, and check constraints.
 2. `0001_rls_functions_policies_grants.sql`: Installs `core.current_*()` helpers, `platform.resolve_tenant_by_hostname()`, enables & forces RLS on tenant/company/audit tables, and applies least-privilege grants.
 3. `0002_owner_rls_policies.sql`: Attaches explicit owner policies for `plantivo_owner` (`NOLOGIN`) on RLS-forced tables so migrations and seeds work cleanly.
-4. `0003_pgboss_setup.sql`: Initializes `pgboss` v49 schema, pre-creates `tenant-verification` and `system-heartbeat` queues, and grants runtime DML privileges to `plantivo_worker` and `plantivo_api`.
+4. `0003_pgboss_setup.sql`: Initializes `pgboss` schema, pre-creates `tenant-verification` and `system-heartbeat` queues, and grants runtime DML privileges to `plantivo_worker` and `plantivo_api`.
+5. `0004_phase2_authentication_identity.sql`: Adds Phase 2 authentication tables (`identity.user_credentials`, `identity.employee_identifiers`, `identity.sessions`, `identity.authentication_challenges`, `identity.login_attempts`, `identity.login_restrictions`, `identity.password_reset_tokens`, `identity.account_invitations`, `identity.mfa_factors`, `identity.mfa_recovery_codes`, `identity.security_events`, `identity.authentication_policies`, `jobs.email_deliveries`) and expands lifecycle statuses (`invited`, `disabled`) while preserving migrations `0000`–`0003` untouched.
+6. `0005_phase2_auth_rls_functions_grants.sql`: Installs Phase 2 RLS policies and narrow `SECURITY DEFINER` realm-validated bootstrap lookup helpers (`_assert_realm_caller`), plus `jobs.cleanup_expired_auth_artifacts()` and least-privilege grants.
+7. `0006_pgboss_auth_email_queue.sql`: Registers the `send-auth-email` queue inside `pgboss` and refreshes worker/API `pgboss` grants.
+8. `0007_phase2_email_deliveries_grants.sql`: Grants `SELECT, INSERT` and attaches `p_email_deliveries_api_select` RLS policy on `jobs.email_deliveries` for `plantivo_api`.
+9. `0008_phase2_plpgsql_column_qualification.sql`: Applies `#variable_conflict use_column` and explicit table-alias qualification across the 5 PL/pgSQL `RETURNS TABLE` helper functions (`platform_consume_reset_token`, `platform_accept_invitation`, `tenant_consume_reset_token`, `tenant_accept_invitation`, `record_login_failure`).
 
 ## Existing Company-Based Data Migration (`scripts/migration/vats-to-plantivo.mjs`)
 
 Any existing company-centric PostgreSQL database (such as `vats_erp`) is NEVER modified in place automatically, NEVER merged into a single default tenant, and NEVER assumed to belong to VATS Group.
 
-## Diagram 12 — Existing Project Migration Strategy
+## Diagram 12 — Existing Project Migration Strategy (Phase 1 Baseline)
 
 ```mermaid
 flowchart TD

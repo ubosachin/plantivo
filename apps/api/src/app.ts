@@ -1,9 +1,12 @@
+import cookieParser from "cookie-parser";
 import express, { type Express } from "express";
 
 import { AppError } from "./common/errors.js";
 import { createDocsRouter } from "./documentation/openapi.js";
 import { createErrorHandler } from "./middleware/error-handler.js";
 import { createRequestContextMiddleware } from "./middleware/request-context.js";
+import { createPlatformAuthRouter } from "./modules/auth/platform/platform-auth.routes.js";
+import { createTenantAuthRouter } from "./modules/auth/tenant/tenant-auth.routes.js";
 import { createBrandingRouter } from "./modules/branding/branding.routes.js";
 import { createHealthRouter } from "./modules/health/health.routes.js";
 import { createSystemRouter } from "./modules/platform/system.routes.js";
@@ -23,12 +26,32 @@ export function createApiApp(deps: ApiDependencies): Express {
   app.use(helmetMiddleware);
   app.use(corsMiddleware);
   app.use(rateLimitMiddleware);
+  app.use(cookieParser());
   app.use(express.json({ limit: "1mb" }));
 
   const v1 = express.Router();
   v1.use(createHealthRouter(deps.pool, deps.config));
   v1.use(createBrandingRouter(deps.pool, deps.config));
   v1.use(createSystemRouter(deps.pool, deps.config, deps.enqueueVerificationJob));
+
+  // Separated authentication realms mounted before tenant foundation gate
+  v1.use(
+    "/platform/auth",
+    createPlatformAuthRouter({
+      platformPool: deps.platformPool ?? deps.pool,
+      config: deps.config,
+      enqueueEmailJob: deps.enqueueAuthEmailJob,
+    }),
+  );
+  v1.use(
+    "/tenant/auth",
+    createTenantAuthRouter({
+      tenantPool: deps.pool,
+      config: deps.config,
+      enqueueEmailJob: deps.enqueueAuthEmailJob,
+    }),
+  );
+
   v1.use(createTenantFoundationRouter(deps.pool, deps.principalResolver));
   v1.use(createDocsRouter(deps.config));
 

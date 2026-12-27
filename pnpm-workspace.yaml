@@ -9,9 +9,11 @@ overrides:
 minimumReleaseAgeExclude:
   - "@radix-ui/*"
   - "radix-ui"
+  - nodemailer@11.4.1
 
 allowBuilds:
   esbuild: true
   sharp: true
+  argon2: true
   "@swc/core": true
   "@scarf/scarf": false

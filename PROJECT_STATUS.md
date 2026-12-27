@@ -1,35 +1,33 @@
 # Plantivo Project Status
 
-> **Current Phase:** Phase 1 — Multi-Tenant SaaS Foundation & Architecture (Complete & Verified)  
+> **Current Phase:** Phase 2 — Authentication, Identity Management, Multi-Tenant Login & Account Security (Complete)  
 > **Last Updated:** 2026-12-27
 
 ## Phase Roadmap
 
-- **Phase 1 (Complete):** Multi-Tenant SaaS Foundation, PostgreSQL RLS (`FORCE ROW LEVEL SECURITY`), Least-Privilege Roles, Tenancy & Branding Resolution, Versioned Subscriptions, Entitlements, Atomic Usage Quotas, Storage Isolation, `pg-boss` Worker, Express API, Next.js Web & Console Shells, Docker/Nginx, Backup/Restore, Legacy Migration Tooling, Verification Suites.
-- **Phase 2 (Next):** Authentication, Session Management, MFA, Invitation/Reset Flows, Protected Tenant & Platform Sessions.
-- **Phase 3:** Plantivo Console Platform Super Admin UI, Tenant Onboarding, Billing & Domain Automation.
-- **Phase 4+:** Core Industrial ERP Modules (CRM, Estimation, Engineering, Manufacturing, Procurement, Inventory, Finance, HRMS, Portals).
+- **Phase 1 (Complete):** Multi-Tenant SaaS Foundation, PostgreSQL RLS (`FORCE ROW LEVEL SECURITY`), Least-Privilege Roles, Tenancy & Branding Resolution, Versioned Subscriptions, Entitlements, Atomic Usage Quotas, Storage Isolation, `pg-boss` Worker, Express API, Next.js Web & Console Shells, Docker/Nginx, Backup/Restore, Legacy Migration Tooling.
+- **Phase 2 (Complete):** Dual-Realm Authentication (`PLATFORM` vs `TENANT`), PostgreSQL Opaque Sessions, CSRF Synchronizer & Origin Verification, Argon2id (`19 MiB+`) + 15-Char Passphrase Policy, TOTP MFA & Single-Use Recovery Codes, Persistent Login Restrictions, White-Label & Central Multi-Tenant Login, Cross-Host Handoff, Session-Rotating Company Switching, Invitations & Activation, Encrypted Email Outbox (`pg-boss` + Nodemailer/Mailpit/Local Mailbox), CLI Bootstrap & Provisioning, Security/Devices/Login-History UIs.
+- **Phase 3 (Next):** Plantivo Console Platform Super Admin Dashboard, Tenant Provisioning UI, Plan & Subscription Management, Domain Verification Automation, Policy Management UI.
+- **Phase 4+:** Core Industrial ERP Modules (CRM, Estimation, Quotations, Sales, Engineering, Manufacturing, Procurement, Inventory, Finance, HRMS, Customer & Vendor Portals).
 
 ## Workspace & Data Preservation Baseline
 
-- Workspace `/Users/sachin/Desktop/Plantivo` initialized as a clean Scenario A Plantivo monorepo.
-- Pre-existing local PostgreSQL databases (`vats_erp`, `vats_erp_test`) and legacy roles (`vats_*`) remain 100% untouched and preserved; dedicated `plantivo` and `plantivo_test` databases and `plantivo_*` roles were provisioned alongside a non-destructive dry-run and expand/backfill/validate/enforce migration script (`scripts/migration/vats-to-plantivo.mjs`).
+- Workspace `/Users/sachin/Desktop/Plantivo` contains Phase 1 and Phase 2 foundations cleanly integrated in one pnpm Modular Monolith (`4` apps, `11` workspace packages under `@plantivo/*`).
+- Pre-existing local PostgreSQL databases (`vats_erp`, `vats_erp_test`) and legacy roles (`vats_*`) remain 100% untouched and preserved; dedicated `plantivo` and `plantivo_test` databases run migrations `0000`–`0008` (`43` tables, `9` migrations, `35` RLS-enabled tables, `99` policies, `79` foreign keys, `203` runtime grants).
 
-## Phase 1 Acceptance Checklist
+## Phase 2 Acceptance Checklist
 
-- [x] Plantivo branding established (`PLANTIVO` — _One Platform. Every Operation._)
-- [x] Monorepo structure (`apps/*`, `packages/*`) and package boundary ESLint rules active
-- [x] Customer frontend (`apps/web`) starts and displays real telemetry
-- [x] Platform admin frontend (`apps/admin` — Plantivo Console) starts with restricted Phase 1 entry
-- [x] Express REST `/api/v1` backend (`apps/api`) starts with Helmet, CORS, rate limiting, and OpenAPI/Swagger
-- [x] Background worker (`apps/worker` — `pg-boss`) starts with heartbeat, retries, and tenant context isolation
-- [x] PostgreSQL connectivity, Drizzle migrations (`0000`–`0003`), and least-privilege roles verified
-- [x] Tenant-level and company/plant-level `FORCE ROW LEVEL SECURITY` verified
-- [x] Tenant domain resolution and sanitized white-label branding isolation verified
-- [x] Module registry, subscriptions, entitlements, and atomic concurrent resource quotas verified
-- [x] Tenant-scoped storage adapter (Local Dev & AWS S3) verified
-- [x] Append-only platform/tenant audit logging with secret redaction verified
-- [x] Full database backup (`pnpm db:backup`) and disposable restoration (`pnpm db:restore:test`) verified
-- [x] Dockerfiles, `docker-compose.yml`, and Nginx dynamic DNS routing verified end-to-end
-- [x] TypeScript strict check, ESLint, Prettier, unit/integration/Playwright E2E tests, and production builds pass
-- [x] Documentation (`README.md`, `AGENTS.md`, `PROJECT_STATUS.md`, `docs/`) complete with 12 Mermaid diagrams
+- [x] Strict `PLATFORM` (`apps/admin`, `plantivo_platform_api`) vs `TENANT` (`apps/web`, `plantivo_api`) realm separation enforced across APIs, DB constraints, cookies, CSRF contexts, and UI routes
+- [x] Additive Drizzle migrations `0004`–`0008` applied cleanly without altering `0000`–`0003`
+- [x] Narrow `SECURITY DEFINER` bootstrap helpers guarded by `_assert_realm_caller()` plus `withUserTransaction` & `withTenantTransaction`
+- [x] Argon2id (`19456` KiB, 2 iterations, 1 parallelism) and 15+ char passphrase policy with local compromised-list check
+- [x] Server-side opaque PostgreSQL sessions, automatic rotation, device revocation, logout-all, and cross-tab `BroadcastChannel` sync
+- [x] Pre-login & session-bound HMAC CSRF tokens + realm origin allowlist verification
+- [x] TOTP authenticator enrollment (`otpauth` + local `qrcode`), AES-256-GCM secret key rotation support, replay guard, and 10 single-use recovery codes
+- [x] Mandatory Platform Console MFA (`mfa/disable` omitted) and policy/role-configurable Tenant MFA
+- [x] White-label subdomain login, Employee ID disambiguation, central `app.localhost` multi-tenant selection, `#handoff` transfer, and company switching
+- [x] Persistent PostgreSQL rate limiting (`identity.login_restrictions`), non-consuming GET reset/invitation verification, and encrypted async email outbox (`pg-boss` `send-auth-email`, Mailpit SMTP + Local Mailbox)
+- [x] CLI provisioning tools (`pnpm auth:bootstrap-platform-owner`, `pnpm auth:provision-tenant-admin`, `pnpm auth:seed:dev`)
+- [x] Protected UI routes, `/settings/security`, `/settings/sessions`, `/settings/login-history`, and subscription/session error screens in both `apps/web` and `apps/admin`
+- [x] Docker Compose full-stack build (`postgres`, `mailpit`, `migrator`, `api`, `worker`, `web`, `admin`, `nginx`) verified with live SMTP delivery and session persistence across `api` container restart
+- [x] Documentation updated across `README.md`, `AGENTS.md`, `PROJECT_STATUS.md`, and `docs/` with 14 Phase 2 Mermaid diagrams

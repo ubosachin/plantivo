@@ -29,6 +29,41 @@
       "when": 1798356388166,
       "tag": "0003_pgboss_setup",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798360451271,
+      "tag": "0004_phase2_authentication_identity",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798360552082,
+      "tag": "0005_phase2_auth_rls_functions_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798361195107,
+      "tag": "0006_pgboss_auth_email_queue",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798362000000,
+      "tag": "0007_phase2_email_deliveries_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798362100000,
+      "tag": "0008_phase2_plpgsql_column_qualification",
+      "breakpoints": true
     }
   ]
 }

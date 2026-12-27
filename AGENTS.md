@@ -42,3 +42,10 @@
    - Follow phase-wise development (`docs/phases/`). Do not implement unscheduled future-phase modules without explicit authorization.
    - Write automated unit, real-PostgreSQL integration (testing both authorized and unauthorized paths), and E2E tests for every new module.
    - Document any new environment variables in `.env.example` and relevant docs. Never commit real `.env` files or secrets.
+
+6. **Authentication & Realm Separation (Phase 2):**
+   - Preserve hard separation between `PLATFORM` (`apps/admin`, `/api/v1/platform/auth/*`, `plantivo_platform_api`, `__Host-plantivo-console`) and `TENANT` (`apps/web`, `/api/v1/tenant/auth/*`, `plantivo_api`, `__Host-plantivo-erp`) authentication realms.
+   - Never share authentication cookies across parent domains, convert platform sessions into tenant sessions, or introduce customer impersonation.
+   - Keep authentication stateful in PostgreSQL (`identity.sessions` with 256-bit CSPRNG opaque SHA-256 digests and synchronized CSRF tokens), never JWTs or browser `localStorage` tokens.
+   - Never log, return, or store unencrypted passphrases, raw reset/invitation tokens, TOTP secrets, QR payloads, or recovery codes after initial creation/enrollment.
+   - Deliver authentication emails asynchronously via encrypted `jobs.email_deliveries` and `pg-boss` (`send-auth-email` queue), clearing `encrypted_payload` upon dispatch.

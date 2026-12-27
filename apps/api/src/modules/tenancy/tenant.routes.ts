@@ -126,6 +126,13 @@ export function createTenantFoundationRouter(
       }
 
       const summary = await resolveTenantEntitlements(pool, principal.activeTenantId);
+      if (summary.accessMode === "BLOCKED") {
+        throw new AppError({
+          statusCode: 403,
+          code: "SUBSCRIPTION_REQUIRED",
+          message: "Your organization subscription is suspended or inactive.",
+        });
+      }
       res.json(okEnvelope(req.requestId, summary));
     } catch (err) {
       next(err);

@@ -8,6 +8,8 @@ import type { Logger } from "@plantivo/logger";
 import type { Request } from "express";
 import type { Pool } from "pg";
 
+import type { EnqueueAuthEmailFn } from "../modules/auth/shared/notifications/email-queue.service.js";
+
 export type PrincipalResolver = (
   req: Request,
 ) =>
@@ -20,12 +22,14 @@ export interface ApiDependencies {
   config: ServerConfig;
   logger: Logger;
   pool: Pool;
+  platformPool?: Pool | undefined;
   enqueueVerificationJob: (payload: {
     idempotencyKey: string;
     note?: string | undefined;
     tenantId: string | null;
     requestId: string;
   }) => Promise<string>;
+  enqueueAuthEmailJob?: EnqueueAuthEmailFn | undefined;
   principalResolver: PrincipalResolver;
 }
 

@@ -56,7 +56,7 @@ export function createSecurityMiddleware(config: ServerConfig): {
     },
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "X-Request-Id"],
+    allowedHeaders: ["Content-Type", "X-Request-Id", "X-CSRF-Token", "X-Auth-Challenge"],
   });
 
   const rateLimitMiddleware = rateLimit({

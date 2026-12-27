@@ -37,3 +37,34 @@ export const verificationExecutions = jobsSchema.table(
     check("chk_jobs_verification_status", sql`${t.status} IN ('completed', 'failed')`),
   ],
 );
+
+export const emailDeliveries = jobsSchema.table(
+  "email_deliveries",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    tenantId: uuid("tenant_id").references(() => tenants.id, { onDelete: "restrict" }),
+    authenticationRealm: text("authentication_realm").notNull(),
+    templateKey: text("template_key").notNull(),
+    recipientHint: text("recipient_hint").notNull(),
+    encryptedPayload: text("encrypted_payload"),
+    encryptionKeyVersion: text("encryption_key_version").notNull(),
+    status: text("status").notNull().default("queued"),
+    providerMessageId: text("provider_message_id"),
+    errorMessage: text("error_message"),
+    requestId: text("request_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("idx_jobs_email_deliveries_status_created").on(t.status, t.createdAt),
+    index("idx_jobs_email_deliveries_tenant_id").on(t.tenantId),
+    check(
+      "chk_jobs_email_deliveries_realm",
+      sql`${t.authenticationRealm} IN ('PLATFORM', 'TENANT')`,
+    ),
+    check(
+      "chk_jobs_email_deliveries_status",
+      sql`${t.status} IN ('queued', 'processing', 'sent', 'failed')`,
+    ),
+  ],
+);
