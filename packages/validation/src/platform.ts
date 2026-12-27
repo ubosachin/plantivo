@@ -74,7 +74,10 @@ export const provisionTenantSchema = z.object({
     .toUpperCase()
     .min(3)
     .max(32)
-    .regex(/^[A-Z0-9][A-Z0-9-]{1,30}[A-Z0-9]$/, "Tenant code must be uppercase alphanumeric/hyphens."),
+    .regex(
+      /^[A-Z0-9][A-Z0-9-]{1,30}[A-Z0-9]$/,
+      "Tenant code must be uppercase alphanumeric/hyphens.",
+    ),
   slug: tenantSlugSchema,
   industry: z.string().trim().min(2).max(80),
   country: z.string().trim().max(80).optional(),
@@ -96,7 +99,10 @@ export const provisionTenantSchema = z.object({
     .toUpperCase()
     .min(2)
     .max(32)
-    .regex(/^[A-Z0-9][A-Z0-9-]{0,30}[A-Z0-9]$/, "Company code must be uppercase alphanumeric/hyphens."),
+    .regex(
+      /^[A-Z0-9][A-Z0-9-]{0,30}[A-Z0-9]$/,
+      "Company code must be uppercase alphanumeric/hyphens.",
+    ),
   organizationStatus: z.enum(["TRIAL", "ACTIVE"]),
   planVersionId: z.string().uuid(),
   subscriptionStatus: z.enum(["TRIALING", "ACTIVE"]),

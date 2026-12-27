@@ -1,6 +1,10 @@
 "use client";
 
-import type { DateRangePreset, ModuleAdoptionItem, PlanDistributionItem } from "@plantivo/contracts";
+import type {
+  DateRangePreset,
+  ModuleAdoptionItem,
+  PlanDistributionItem,
+} from "@plantivo/contracts";
 import {
   Button,
   ChartCard,
@@ -78,7 +82,12 @@ export function AnalyticsView() {
         testId="analytics-heading"
         actions={
           <>
-            <DateRangePicker preset={range.preset} from={range.from} to={range.to} onChange={setRange} />
+            <DateRangePicker
+              preset={range.preset}
+              from={range.from}
+              to={range.to}
+              onChange={setRange}
+            />
             <Button
               type="button"
               variant="secondary"
@@ -131,7 +140,9 @@ export function AnalyticsView() {
         <DataTable
           data={planQuery.data ?? []}
           columns={planCols}
-          emptyContent={<EmptyState title="No plans available" description="No subscription plans found." />}
+          emptyContent={
+            <EmptyState title="No plans available" description="No subscription plans found." />
+          }
         />
       </ChartCard>
 
@@ -144,7 +155,9 @@ export function AnalyticsView() {
           data={moduleQuery.data ?? []}
           columns={modCols}
           stickyHeader
-          emptyContent={<EmptyState title="No modules registered" description="Module catalog is empty." />}
+          emptyContent={
+            <EmptyState title="No modules registered" description="Module catalog is empty." />
+          }
         />
       </ChartCard>
     </div>

@@ -164,17 +164,36 @@ export function SecurityCentreView() {
         {notice ? <Alert variant="info">{notice}</Alert> : null}
 
         <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard label="Active Console Sessions" value={s?.activePlatformSessions ?? 0} icon={<KeyRound className="size-4" />} />
-          <StatCard label="MFA Enrolled Staff" value={`${s?.mfaEnrolledStaffCount ?? 0} / ${s?.activeStaffCount ?? 0}`} tone="success" icon={<ShieldCheck className="size-4" />} />
-          <StatCard label="Failed Logins (24h)" value={s?.failedLogins24h ?? 0} tone={s && s.failedLogins24h > 0 ? "warning" : "neutral"} icon={<ShieldAlert className="size-4" />} />
-          <StatCard label="Privilege Changes (7d)" value={s?.recentPrivilegeChangesCount ?? 0} icon={<Users className="size-4" />} />
+          <StatCard
+            label="Active Console Sessions"
+            value={s?.activePlatformSessions ?? 0}
+            icon={<KeyRound className="size-4" />}
+          />
+          <StatCard
+            label="MFA Enrolled Staff"
+            value={`${s?.mfaEnrolledStaffCount ?? 0} / ${s?.activeStaffCount ?? 0}`}
+            tone="success"
+            icon={<ShieldCheck className="size-4" />}
+          />
+          <StatCard
+            label="Failed Logins (24h)"
+            value={s?.failedLogins24h ?? 0}
+            tone={s && s.failedLogins24h > 0 ? "warning" : "neutral"}
+            icon={<ShieldAlert className="size-4" />}
+          />
+          <StatCard
+            label="Privilege Changes (7d)"
+            value={s?.recentPrivilegeChangesCount ?? 0}
+            icon={<Users className="size-4" />}
+          />
         </div>
 
         <Card>
           <CardHeader>
             <CardTitle>Active Platform Console Sessions</CardTitle>
             <CardDescription>
-              Zero tokens or hashes are exposed. Revoking another operator session requires recent password reauthentication.
+              Zero tokens or hashes are exposed. Revoking another operator session requires recent
+              password reauthentication.
             </CardDescription>
           </CardHeader>
           <CardContent className="p-0">
@@ -184,7 +203,10 @@ export function SecurityCentreView() {
               stickyHeader
               emptyContent={
                 <div className="p-6">
-                  <EmptyState title="No active platform sessions" description="No console sessions recorded." />
+                  <EmptyState
+                    title="No active platform sessions"
+                    description="No console sessions recorded."
+                  />
                 </div>
               }
             />
@@ -202,7 +224,10 @@ export function SecurityCentreView() {
               stickyHeader
               emptyContent={
                 <div className="p-6">
-                  <EmptyState title="No security events" description="No recent platform security events logged." />
+                  <EmptyState
+                    title="No security events"
+                    description="No recent platform security events logged."
+                  />
                 </div>
               }
             />
@@ -406,11 +431,23 @@ export function AuditLogsView() {
                 <Lock className="size-3.5 text-[var(--plantivo-accent)]" />
                 <span>Append-only audit record (sanitized metadata)</span>
               </div>
-              <p><strong>Timestamp:</strong> {formatDisplayDateTime(selectedEvent.createdAt)}</p>
-              <p><strong>Actor:</strong> {selectedEvent.actorEmail ?? selectedEvent.actorType}</p>
-              <p><strong>Outcome:</strong> <StatusBadge status={selectedEvent.outcome} /></p>
-              <p><strong>Entity:</strong> {selectedEvent.entityType} ({selectedEvent.entityId})</p>
-              {selectedEvent.reason ? <p><strong>Reason:</strong> {selectedEvent.reason}</p> : null}
+              <p>
+                <strong>Timestamp:</strong> {formatDisplayDateTime(selectedEvent.createdAt)}
+              </p>
+              <p>
+                <strong>Actor:</strong> {selectedEvent.actorEmail ?? selectedEvent.actorType}
+              </p>
+              <p>
+                <strong>Outcome:</strong> <StatusBadge status={selectedEvent.outcome} />
+              </p>
+              <p>
+                <strong>Entity:</strong> {selectedEvent.entityType} ({selectedEvent.entityId})
+              </p>
+              {selectedEvent.reason ? (
+                <p>
+                  <strong>Reason:</strong> {selectedEvent.reason}
+                </p>
+              ) : null}
               <div className="space-y-1">
                 <p className="font-semibold">Recorded Safe Metadata</p>
                 <pre className="max-h-80 overflow-auto rounded-md border border-[var(--plantivo-border)] bg-[var(--plantivo-surface-elevated)] p-3 font-mono text-[11px]">

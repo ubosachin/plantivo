@@ -78,11 +78,20 @@ function InviteAdminDrawerBody({
         {errorMsg ? <Alert variant="danger">{errorMsg}</Alert> : null}
         <div className="space-y-1.5">
           <Label htmlFor="inv-admin-name">Full Name</Label>
-          <Input id="inv-admin-name" value={fullName} onChange={(e) => setFullName(e.target.value)} />
+          <Input
+            id="inv-admin-name"
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+          />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="inv-admin-email">Official Email</Label>
-          <Input id="inv-admin-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Input
+            id="inv-admin-email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="inv-admin-company">Initial Company</Label>
@@ -196,7 +205,9 @@ function AssignSubscriptionDrawerBody({
           </Button>
           <Button
             type="button"
-            disabled={assignMutation.isPending || !effectivePlanVersionId || reason.trim().length < 5}
+            disabled={
+              assignMutation.isPending || !effectivePlanVersionId || reason.trim().length < 5
+            }
             onClick={() => void submit()}
             data-testid="drawer-assign-plan-submit"
           >
@@ -230,9 +241,7 @@ function AssignSubscriptionDrawerBody({
             <select
               id="sub-status-sel"
               value={status}
-              onChange={(e) =>
-                setStatus(e.target.value as "ACTIVE" | "TRIALING" | "GRACE_PERIOD")
-              }
+              onChange={(e) => setStatus(e.target.value as "ACTIVE" | "TRIALING" | "GRACE_PERIOD")}
               className="flex h-9 w-full rounded-md border border-[var(--plantivo-border)] bg-[var(--plantivo-surface)] px-3 text-sm"
             >
               <option value="ACTIVE">ACTIVE</option>
@@ -378,7 +387,9 @@ function ModuleOverrideDrawerBody({
         </div>
         {moduleItem.dependencies.length > 0 && entitlementType === "ENABLE" ? (
           <div className="rounded-md border border-[var(--plantivo-border)] bg-[var(--plantivo-surface-elevated)] p-3 text-xs">
-            <p className="font-medium">Required Dependencies: {moduleItem.dependencies.join(", ")}</p>
+            <p className="font-medium">
+              Required Dependencies: {moduleItem.dependencies.join(", ")}
+            </p>
             <label className="mt-2 flex items-center gap-2">
               <input
                 type="checkbox"

@@ -85,11 +85,21 @@ class ConsoleHttpSession {
     return res;
   }
 
-  async post(pathUrl: string, body: Record<string, unknown>, extraHeaders?: Record<string, string>) {
+  async post(
+    pathUrl: string,
+    body: Record<string, unknown>,
+    extraHeaders?: Record<string, string>,
+  ) {
     if (!this.csrfToken) await this.refreshCsrf();
     const res = await this.applyHeaders(request(this.app).post(pathUrl).send(body), extraHeaders);
     this.capture(res);
-    if (res.status < 400 && (pathUrl.endsWith("/login") || pathUrl.endsWith("/reauthenticate") || pathUrl.endsWith("/mfa/confirm") || pathUrl.endsWith("/mfa/verify"))) {
+    if (
+      res.status < 400 &&
+      (pathUrl.endsWith("/login") ||
+        pathUrl.endsWith("/reauthenticate") ||
+        pathUrl.endsWith("/mfa/confirm") ||
+        pathUrl.endsWith("/mfa/verify"))
+    ) {
       this.csrfToken = "";
     }
     return res;
@@ -167,8 +177,16 @@ describe("Phase 3 Plantivo Console Real PostgreSQL Integration Suite (Groups Aâ€
   let moduleProductionId = "";
   let moduleCoreId = "";
 
-  async function loginAndEnrollPlatformRole(email: string, password: string): Promise<ConsoleHttpSession> {
-    const s = new ConsoleHttpSession(app, "PLATFORM", "admin.localhost:3001", "http://admin.localhost:3001");
+  async function loginAndEnrollPlatformRole(
+    email: string,
+    password: string,
+  ): Promise<ConsoleHttpSession> {
+    const s = new ConsoleHttpSession(
+      app,
+      "PLATFORM",
+      "admin.localhost:3001",
+      "http://admin.localhost:3001",
+    );
     const loginRes = await s.post("/api/v1/platform/auth/login", { email, password });
     expect(loginRes.status).toBe(200);
     if (loginRes.body.data.step === "MFA_ENROLLMENT_REQUIRED") {
@@ -176,7 +194,10 @@ describe("Phase 3 Plantivo Console Real PostgreSQL Integration Suite (Groups Aâ€
       const setupRes = await s.post("/api/v1/platform/auth/mfa/setup", { challengeToken });
       expect(setupRes.status).toBe(200);
       const code = generateTotp(setupRes.body.data.manualKey as string, testConfig.MFA_ISSUER);
-      const confirmRes = await s.post("/api/v1/platform/auth/mfa/confirm", { challengeToken, code });
+      const confirmRes = await s.post("/api/v1/platform/auth/mfa/confirm", {
+        challengeToken,
+        code,
+      });
       expect(confirmRes.status).toBe(200);
     }
     return s;
@@ -215,10 +236,10 @@ describe("Phase 3 Plantivo Console Real PostgreSQL Integration Suite (Groups Aâ€
       await setupClient.query(`UPDATE platform.platform_memberships SET status = 'active'`);
       await setupClient.query(`UPDATE identity.tenant_memberships SET status = 'active'`);
       await setupClient.query(`UPDATE identity.company_memberships SET status = 'active'`);
-      await setupClient.query(`UPDATE platform.tenants SET status = 'ACTIVE' WHERE id IN ($1, $2)`, [
-        SEED_IDS.tenants.tenantA,
-        SEED_IDS.tenants.tenantB,
-      ]);
+      await setupClient.query(
+        `UPDATE platform.tenants SET status = 'ACTIVE' WHERE id IN ($1, $2)`,
+        [SEED_IDS.tenants.tenantA, SEED_IDS.tenants.tenantB],
+      );
       await setupClient.query(
         `DELETE FROM platform.tenant_entitlements
          WHERE tenant_id = $1
@@ -246,7 +267,11 @@ describe("Phase 3 Plantivo Console Real PostgreSQL Integration Suite (Groups Aâ€
       setupClient.release();
     }
 
-    const logger = createLogger({ service: "plantivo-p3-int", level: "silent", environment: "test" });
+    const logger = createLogger({
+      service: "plantivo-p3-int",
+      level: "silent",
+      environment: "test",
+    });
     app = createApiApp({
       config: testConfig,
       logger,
@@ -265,7 +290,10 @@ describe("Phase 3 Plantivo Console Real PostgreSQL Integration Suite (Groups Aâ€
       },
     });
 
-    ownerSession = await loginAndEnrollPlatformRole("platform.owner@plantivo-dev.test", fixturePassword);
+    ownerSession = await loginAndEnrollPlatformRole(
+      "platform.owner@plantivo-dev.test",
+      fixturePassword,
+    );
   });
 
   afterAll(async () => {
@@ -273,10 +301,10 @@ describe("Phase 3 Plantivo Console Real PostgreSQL Integration Suite (Groups Aâ€
     if (cleanClient) {
       try {
         await cleanClient.query(`SET ROLE plantivo_owner`);
-        await cleanClient.query(`UPDATE platform.tenants SET status = 'ACTIVE' WHERE id IN ($1, $2)`, [
-          SEED_IDS.tenants.tenantA,
-          SEED_IDS.tenants.tenantB,
-        ]);
+        await cleanClient.query(
+          `UPDATE platform.tenants SET status = 'ACTIVE' WHERE id IN ($1, $2)`,
+          [SEED_IDS.tenants.tenantA, SEED_IDS.tenants.tenantB],
+        );
         await cleanClient.query(`RESET ROLE`);
       } finally {
         cleanClient.release();
@@ -289,7 +317,9 @@ describe("Phase 3 Plantivo Console Real PostgreSQL Integration Suite (Groups Aâ€
 
   it("Group A: Enforces PLATFORM realm separation, 5-role permissions, and recent reauthentication", async () => {
     // 1. Unauthenticated request blocked
-    const anonRes = await request(app).get("/api/v1/platform/dashboard/summary").set("Host", "admin.localhost:3001");
+    const anonRes = await request(app)
+      .get("/api/v1/platform/dashboard/summary")
+      .set("Host", "admin.localhost:3001");
     expect(anonRes.status).toBe(401);
 
     // 2. Authenticated Tenant User session rejected on Platform Console endpoints
@@ -349,14 +379,30 @@ describe("Phase 3 Plantivo Console Real PostgreSQL Integration Suite (Groups Aâ€
 
       const files = fs.readdirSync(tmpMailboxDir).filter((f) => f.endsWith(".json"));
       const matching = files
-        .map((f) => JSON.parse(fs.readFileSync(path.join(tmpMailboxDir, f), "utf8")) as { to: string; templateKey: string; text: string; createdAt: string })
-        .filter((m) => m.to.toLowerCase() === email.toLowerCase() && m.templateKey === "PLATFORM_INVITATION")
+        .map(
+          (f) =>
+            JSON.parse(fs.readFileSync(path.join(tmpMailboxDir, f), "utf8")) as {
+              to: string;
+              templateKey: string;
+              text: string;
+              createdAt: string;
+            },
+        )
+        .filter(
+          (m) =>
+            m.to.toLowerCase() === email.toLowerCase() && m.templateKey === "PLATFORM_INVITATION",
+        )
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       expect(matching.length).toBeGreaterThan(0);
       const token = matching[0]!.text.match(/token=([A-Za-z0-9_-]+)/)?.[1] ?? "";
       expect(token.length).toBeGreaterThan(20);
 
-      const staffSess = new ConsoleHttpSession(app, "PLATFORM", "admin.localhost:3001", "http://admin.localhost:3001");
+      const staffSess = new ConsoleHttpSession(
+        app,
+        "PLATFORM",
+        "admin.localhost:3001",
+        "http://admin.localhost:3001",
+      );
       const accRes = await staffSess.post("/api/v1/platform/auth/invitations/accept", {
         token,
         newPassword: fixturePassword,
@@ -383,34 +429,46 @@ describe("Phase 3 Plantivo Console Real PostgreSQL Integration Suite (Groups Aâ€
     // 5. Role restrictions verification
     expect((await auditorSession.get("/api/v1/platform/audit-logs")).status).toBe(200);
     expect(
-      (await auditorSession.post(`/api/v1/platform/tenants/${SEED_IDS.tenants.tenantA}/suspend`, {
-        confirmOrganizationName: "Plantivo Demo Manufacturing",
-        reason: "Auditor must never suspend",
-        expectedVersion: 1,
-      })).status,
+      (
+        await auditorSession.post(`/api/v1/platform/tenants/${SEED_IDS.tenants.tenantA}/suspend`, {
+          confirmOrganizationName: "Plantivo Demo Manufacturing",
+          reason: "Auditor must never suspend",
+          expectedVersion: 1,
+        })
+      ).status,
     ).toBe(403);
     expect(
-      (await auditorSession.post("/api/v1/platform/reports/ORGANIZATION_DIRECTORY/export", { format: "csv" })).status,
+      (
+        await auditorSession.post("/api/v1/platform/reports/ORGANIZATION_DIRECTORY/export", {
+          format: "csv",
+        })
+      ).status,
     ).toBe(403);
 
     expect((await supportSession.get("/api/v1/platform/tenants")).status).toBe(200);
     expect((await supportSession.get("/api/v1/platform/audit-logs")).status).toBe(403);
     expect(
-      (await supportSession.post(`/api/v1/platform/tenants/${SEED_IDS.tenants.tenantA}/suspend`, {
-        confirmOrganizationName: "Plantivo Demo Manufacturing",
-        reason: "Support must never suspend",
-        expectedVersion: 1,
-      })).status,
+      (
+        await supportSession.post(`/api/v1/platform/tenants/${SEED_IDS.tenants.tenantA}/suspend`, {
+          confirmOrganizationName: "Plantivo Demo Manufacturing",
+          reason: "Support must never suspend",
+          expectedVersion: 1,
+        })
+      ).status,
     ).toBe(403);
 
     expect((await billingSession.get("/api/v1/platform/subscriptions")).status).toBe(200);
     expect((await billingSession.get("/api/v1/platform/security/summary")).status).toBe(403);
 
-    expect((await adminSession.post("/api/v1/platform/team/invite", {
-      fullName: "Unauthorized Admin Invite",
-      email: `blocked-admin-${runTag.toLowerCase()}@plantivo-dev.test`,
-      platformRole: "PLATFORM_SUPPORT",
-    })).status).toBe(403);
+    expect(
+      (
+        await adminSession.post("/api/v1/platform/team/invite", {
+          fullName: "Unauthorized Admin Invite",
+          email: `blocked-admin-${runTag.toLowerCase()}@plantivo-dev.test`,
+          platformRole: "PLATFORM_SUPPORT",
+        })
+      ).status,
+    ).toBe(403);
   });
 
   it("Group B: Atomic tenant provisioning, activation mail, reserved subdomain protection, and idempotent replay", async () => {
@@ -472,7 +530,10 @@ describe("Phase 3 Plantivo Console Real PostgreSQL Integration Suite (Groups Aâ€
     expect(listCheck.body.data.items).toHaveLength(0);
 
     // Support can resend pending tenant admin invitation (allowed)
-    const resendRes = await supportSession.post(`/api/v1/platform/invitations/${provisionedAdminInvitationId}/resend`, {});
+    const resendRes = await supportSession.post(
+      `/api/v1/platform/invitations/${provisionedAdminInvitationId}/resend`,
+      {},
+    );
     expect(resendRes.status).toBe(200);
     expect(resendRes.body.data.emailDispatched).toBe(true);
   });
@@ -510,24 +571,32 @@ describe("Phase 3 Plantivo Console Real PostgreSQL Integration Suite (Groups Aâ€
       expect(selCoA.status).toBe(200);
     }
 
-    const detailRes = await ownerSession.get(`/api/v1/platform/tenants/${SEED_IDS.tenants.tenantA}`);
+    const detailRes = await ownerSession.get(
+      `/api/v1/platform/tenants/${SEED_IDS.tenants.tenantA}`,
+    );
     const versionA = detailRes.body.data.organization.version as number;
 
     // Wrong confirmation name fails cleanly
-    const wrongConfirm = await ownerSession.post(`/api/v1/platform/tenants/${SEED_IDS.tenants.tenantA}/suspend`, {
-      confirmOrganizationName: "Wrong Name",
-      reason: "Verification failure test",
-      expectedVersion: versionA,
-    });
+    const wrongConfirm = await ownerSession.post(
+      `/api/v1/platform/tenants/${SEED_IDS.tenants.tenantA}/suspend`,
+      {
+        confirmOrganizationName: "Wrong Name",
+        reason: "Verification failure test",
+        expectedVersion: versionA,
+      },
+    );
     expect(wrongConfirm.status).toBe(400);
 
     // Valid suspend revokes Tenant A session while preserving Tenant B access
-    const suspRes = await ownerSession.post(`/api/v1/platform/tenants/${SEED_IDS.tenants.tenantA}/suspend`, {
-      confirmOrganizationName: "Plantivo Demo Manufacturing",
-      reason: "Automated lifecycle suspension test",
-      referenceCode: `INC-${runTag}`,
-      expectedVersion: versionA,
-    });
+    const suspRes = await ownerSession.post(
+      `/api/v1/platform/tenants/${SEED_IDS.tenants.tenantA}/suspend`,
+      {
+        confirmOrganizationName: "Plantivo Demo Manufacturing",
+        reason: "Automated lifecycle suspension test",
+        referenceCode: `INC-${runTag}`,
+        expectedVersion: versionA,
+      },
+    );
     expect(suspRes.status).toBe(200);
     expect(suspRes.body.data.newStatus).toBe("SUSPENDED");
     expect(suspRes.body.data.revokedSessionsCount).toBeGreaterThanOrEqual(1);
@@ -546,22 +615,31 @@ describe("Phase 3 Plantivo Console Real PostgreSQL Integration Suite (Groups Aâ€
       password: fixturePassword,
     });
     expect(bLogin.status).toBe(200);
-    expect(["AUTHENTICATED", "MFA_VERIFICATION_REQUIRED", "COMPANY_SELECTION_REQUIRED"]).toContain(
-      bLogin.body.data.step,
-    );
+    expect([
+      "AUTHENTICATED",
+      "MFA_ENROLLMENT_REQUIRED",
+      "MFA_VERIFICATION_REQUIRED",
+      "COMPANY_SELECTION_REQUIRED",
+    ]).toContain(bLogin.body.data.step);
 
     // Stale expectedVersion returns 409 CONFLICT
-    const staleRes = await ownerSession.post(`/api/v1/platform/tenants/${SEED_IDS.tenants.tenantA}/reactivate`, {
-      reason: "Stale version check",
-      expectedVersion: versionA,
-    });
+    const staleRes = await ownerSession.post(
+      `/api/v1/platform/tenants/${SEED_IDS.tenants.tenantA}/reactivate`,
+      {
+        reason: "Stale version check",
+        expectedVersion: versionA,
+      },
+    );
     expect(staleRes.status).toBe(409);
 
     // Valid reactivation succeeds
-    const reactRes = await ownerSession.post(`/api/v1/platform/tenants/${SEED_IDS.tenants.tenantA}/reactivate`, {
-      reason: "Restored after verification test",
-      expectedVersion: suspRes.body.data.newVersion,
-    });
+    const reactRes = await ownerSession.post(
+      `/api/v1/platform/tenants/${SEED_IDS.tenants.tenantA}/reactivate`,
+      {
+        reason: "Restored after verification test",
+        expectedVersion: suspRes.body.data.newVersion,
+      },
+    );
     expect(reactRes.status).toBe(200);
     expect(reactRes.body.data.newStatus).toBe("ACTIVE");
 
@@ -569,49 +647,63 @@ describe("Phase 3 Plantivo Console Real PostgreSQL Integration Suite (Groups Aâ€
     const provDetail = await ownerSession.get(`/api/v1/platform/tenants/${provisionedTenantId}`);
     const provVer = provDetail.body.data.organization.version as number;
     expect(
-      (await adminSession.post(`/api/v1/platform/tenants/${provisionedTenantId}/archive`, {
-        confirmOrganizationName: `Phase3 Precision Works ${runTag}`,
-        reason: "Admin archive denied",
-        expectedVersion: provVer,
-      })).status,
+      (
+        await adminSession.post(`/api/v1/platform/tenants/${provisionedTenantId}/archive`, {
+          confirmOrganizationName: `Phase3 Precision Works ${runTag}`,
+          reason: "Admin archive denied",
+          expectedVersion: provVer,
+        })
+      ).status,
     ).toBe(403);
 
-    const archRes = await ownerSession.post(`/api/v1/platform/tenants/${provisionedTenantId}/archive`, {
-      confirmOrganizationName: `Phase3 Precision Works ${runTag}`,
-      reason: "Non-destructive archival verification",
-      expectedVersion: provVer,
-    });
+    const archRes = await ownerSession.post(
+      `/api/v1/platform/tenants/${provisionedTenantId}/archive`,
+      {
+        confirmOrganizationName: `Phase3 Precision Works ${runTag}`,
+        reason: "Non-destructive archival verification",
+        expectedVersion: provVer,
+      },
+    );
     expect(archRes.status).toBe(200);
     expect(archRes.body.data.newStatus).toBe("ARCHIVED");
   });
 
   it("Group D & E: Module dependency validation, CORE guard, quota overrides & unlimited semantics", async () => {
     // 1. Disabling CORE denied
-    const coreRes = await ownerSession.post(`/api/v1/platform/tenants/${SEED_IDS.tenants.tenantB}/entitlements`, {
-      moduleId: moduleCoreId,
-      entitlementType: "DISABLE",
-      reason: "Attempting disallowed CORE disable",
-    });
+    const coreRes = await ownerSession.post(
+      `/api/v1/platform/tenants/${SEED_IDS.tenants.tenantB}/entitlements`,
+      {
+        moduleId: moduleCoreId,
+        entitlementType: "DISABLE",
+        reason: "Attempting disallowed CORE disable",
+      },
+    );
     expect(coreRes.status).toBe(400);
 
     // 2. Enabling PRODUCTION without enableMissingDependencies rejects with missing prereqs
-    const depFail = await ownerSession.post(`/api/v1/platform/tenants/${SEED_IDS.tenants.tenantC}/entitlements`, {
-      moduleId: moduleProductionId,
-      entitlementType: "ENABLE",
-      reason: "Missing prerequisite check",
-      enableMissingDependencies: false,
-    });
+    const depFail = await ownerSession.post(
+      `/api/v1/platform/tenants/${SEED_IDS.tenants.tenantC}/entitlements`,
+      {
+        moduleId: moduleProductionId,
+        entitlementType: "ENABLE",
+        reason: "Missing prerequisite check",
+        enableMissingDependencies: false,
+      },
+    );
     expect(depFail.status).toBe(400);
 
     // 3. Auto-enabling dependencies succeeds cleanly (wrapped cleanly so Tenant C overrides always restore)
     let depOkId = "";
     try {
-      const depOk = await ownerSession.post(`/api/v1/platform/tenants/${SEED_IDS.tenants.tenantC}/entitlements`, {
-        moduleId: moduleProductionId,
-        entitlementType: "ENABLE",
-        reason: "Enable PRODUCTION with dependencies",
-        enableMissingDependencies: true,
-      });
+      const depOk = await ownerSession.post(
+        `/api/v1/platform/tenants/${SEED_IDS.tenants.tenantC}/entitlements`,
+        {
+          moduleId: moduleProductionId,
+          entitlementType: "ENABLE",
+          reason: "Enable PRODUCTION with dependencies",
+          enableMissingDependencies: true,
+        },
+      );
       expect(depOk.status).toBe(201);
       depOkId = depOk.body.data.entitlementId as string;
       expect(depOk.body.data.enabledDependencies).toContain("INVENTORY");
@@ -637,19 +729,25 @@ describe("Phase 3 Plantivo Console Real PostgreSQL Integration Suite (Groups Aâ€
     }
 
     // 5. Usage quota update below current companies reports OVER_LIMIT while preserving existing companies
-    const overRes = await ownerSession.put(`/api/v1/platform/tenants/${SEED_IDS.tenants.tenantA}/usage-limits/MAX_COMPANIES`, {
-      isUnlimited: false,
-      limitValue: 1,
-      reason: "Over-limit non-destructive quota check",
-    });
+    const overRes = await ownerSession.put(
+      `/api/v1/platform/tenants/${SEED_IDS.tenants.tenantA}/usage-limits/MAX_COMPANIES`,
+      {
+        isUnlimited: false,
+        limitValue: 1,
+        reason: "Over-limit non-destructive quota check",
+      },
+    );
     expect(overRes.status).toBe(200);
     expect(overRes.body.data.status).toBe("OVER_LIMIT");
 
-    const unlimRes = await ownerSession.put(`/api/v1/platform/tenants/${SEED_IDS.tenants.tenantA}/usage-limits/MAX_COMPANIES`, {
-      isUnlimited: true,
-      limitValue: null,
-      reason: "Restore unlimited quota for dev seed",
-    });
+    const unlimRes = await ownerSession.put(
+      `/api/v1/platform/tenants/${SEED_IDS.tenants.tenantA}/usage-limits/MAX_COMPANIES`,
+      {
+        isUnlimited: true,
+        limitValue: null,
+        reason: "Restore unlimited quota for dev seed",
+      },
+    );
     expect(unlimRes.status).toBe(200);
     expect(unlimRes.body.data.status).toBe("UNLIMITED");
   });
@@ -657,25 +755,36 @@ describe("Phase 3 Plantivo Console Real PostgreSQL Integration Suite (Groups Aâ€
   it("Group F & G: Platform team last-owner protection & strict DB privacy boundary for plantivo_platform_api", async () => {
     const teamRes = await ownerSession.get("/api/v1/platform/team");
     expect(teamRes.status).toBe(200);
-    const ownerMember = (teamRes.body.data as Array<{ membershipId: string; normalizedEmail: string }>).find(
-      (m) => m.normalizedEmail === "platform.owner@plantivo-dev.test",
-    )!;
+    const ownerMember = (
+      teamRes.body.data as Array<{ membershipId: string; normalizedEmail: string }>
+    ).find((m) => m.normalizedEmail === "platform.owner@plantivo-dev.test")!;
     expect(ownerMember).toBeTruthy();
 
     // 1. Self-modification / last-owner demotion is rejected cleanly
-    const selfRole = await ownerSession.patch(`/api/v1/platform/team/${ownerMember.membershipId}/role`, {
-      platformRole: "PLATFORM_AUDITOR",
-      reason: "Cannot demote self or last owner",
-    });
+    const selfRole = await ownerSession.patch(
+      `/api/v1/platform/team/${ownerMember.membershipId}/role`,
+      {
+        platformRole: "PLATFORM_AUDITOR",
+        reason: "Cannot demote self or last owner",
+      },
+    );
     expect([403, 409]).toContain(selfRole.status);
 
     // 2. plantivo_platform_api DB role CANNOT read core business tables directly and sees ZERO tenant credential/MFA/reset rows under RLS
     const pClient = await pools.platformPool.connect();
     try {
-      await expect(pClient.query(`SELECT * FROM core.companies LIMIT 1`)).rejects.toThrow(/permission denied/i);
-      await expect(pClient.query(`SELECT * FROM core.plants LIMIT 1`)).rejects.toThrow(/permission denied/i);
-      await expect(pClient.query(`SELECT * FROM core.branches LIMIT 1`)).rejects.toThrow(/permission denied/i);
-      await expect(pClient.query(`SELECT * FROM core.warehouses LIMIT 1`)).rejects.toThrow(/permission denied/i);
+      await expect(pClient.query(`SELECT * FROM core.companies LIMIT 1`)).rejects.toThrow(
+        /permission denied/i,
+      );
+      await expect(pClient.query(`SELECT * FROM core.plants LIMIT 1`)).rejects.toThrow(
+        /permission denied/i,
+      );
+      await expect(pClient.query(`SELECT * FROM core.branches LIMIT 1`)).rejects.toThrow(
+        /permission denied/i,
+      );
+      await expect(pClient.query(`SELECT * FROM core.warehouses LIMIT 1`)).rejects.toThrow(
+        /permission denied/i,
+      );
 
       const tenantCreds = await pClient.query(
         `SELECT * FROM identity.user_credentials WHERE authentication_realm = 'TENANT'`,
@@ -718,11 +827,16 @@ describe("Phase 3 Plantivo Console Real PostgreSQL Integration Suite (Groups Aâ€
     });
 
     // 2. CSV & XLSX export with formula-injection neutralization + file download
-    const expCsv = await ownerSession.post("/api/v1/platform/reports/ORGANIZATION_DIRECTORY/export", {
-      format: "csv",
-    });
+    const expCsv = await ownerSession.post(
+      "/api/v1/platform/reports/ORGANIZATION_DIRECTORY/export",
+      {
+        format: "csv",
+      },
+    );
     expect(expCsv.status).toBe(201);
-    const dlCsv = await ownerSession.get(`/api/v1/platform/exports/${expCsv.body.data.exportId}/download`);
+    const dlCsv = await ownerSession.get(
+      `/api/v1/platform/exports/${expCsv.body.data.exportId}/download`,
+    );
     expect(dlCsv.status).toBe(200);
     expect(dlCsv.text).toContain("Tenant Code");
 
@@ -730,7 +844,9 @@ describe("Phase 3 Plantivo Console Real PostgreSQL Integration Suite (Groups Aâ€
       format: "xlsx",
     });
     expect(expXlsx.status).toBe(201);
-    const dlXlsx = await ownerSession.getBinary(`/api/v1/platform/exports/${expXlsx.body.data.exportId}/download`);
+    const dlXlsx = await ownerSession.getBinary(
+      `/api/v1/platform/exports/${expXlsx.body.data.exportId}/download`,
+    );
     expect(dlXlsx.status).toBe(200);
     expect(dlXlsx.body.subarray(0, 2).toString("utf8")).toBe("PK");
 
@@ -743,7 +859,11 @@ describe("Phase 3 Plantivo Console Real PostgreSQL Integration Suite (Groups Aâ€
     // 4. Worker platform notification sweep deduplicates cleanly & allowlisted vs blocked job retry
     const workerRuntime = await createWorkerRuntime({
       config: { ...testConfig, DATABASE_URL: pools.testUrls.worker },
-      logger: createLogger({ service: "plantivo-p3-worker-int", level: "silent", environment: "test" }),
+      logger: createLogger({
+        service: "plantivo-p3-worker-int",
+        level: "silent",
+        environment: "test",
+      }),
     });
     try {
       await workerRuntime.runPlatformNotificationSweep();
@@ -764,10 +884,13 @@ describe("Phase 3 Plantivo Console Real PostgreSQL Integration Suite (Groups Aâ€
         );
         await jClient.query(`RESET ROLE`);
 
-        const blockedRetry = await ownerSession.post(`/api/v1/platform/system/jobs/${blockedJobId}/retry`, {
-          queueName: "send-auth-email",
-          reason: "Should be forbidden by Zod & service allowlist",
-        });
+        const blockedRetry = await ownerSession.post(
+          `/api/v1/platform/system/jobs/${blockedJobId}/retry`,
+          {
+            queueName: "send-auth-email",
+            reason: "Should be forbidden by Zod & service allowlist",
+          },
+        );
         expect([400, 403]).toContain(blockedRetry.status);
 
         const okRetry = await ownerSession.post(`/api/v1/platform/system/jobs/${goodJobId}/retry`, {
@@ -778,7 +901,9 @@ describe("Phase 3 Plantivo Console Real PostgreSQL Integration Suite (Groups Aâ€
         expect(okRetry.body.data.newState).toBe("retry");
       } finally {
         await jClient.query(`SET ROLE plantivo_owner`).catch(() => undefined);
-        await jClient.query(`DELETE FROM pgboss.job WHERE id IN ($1, $2)`, [goodJobId, blockedJobId]).catch(() => undefined);
+        await jClient
+          .query(`DELETE FROM pgboss.job WHERE id IN ($1, $2)`, [goodJobId, blockedJobId])
+          .catch(() => undefined);
         await jClient.query(`RESET ROLE`).catch(() => undefined);
         jClient.release();
       }
@@ -789,7 +914,9 @@ describe("Phase 3 Plantivo Console Real PostgreSQL Integration Suite (Groups Aâ€
     // 5. Audit logs remain append-only for runtime roles
     const mClient = await pools.platformPool.connect();
     try {
-      await expect(mClient.query(`DELETE FROM audit.platform_audit_logs`)).rejects.toThrow(/permission denied/i);
+      await expect(mClient.query(`DELETE FROM audit.platform_audit_logs`)).rejects.toThrow(
+        /permission denied/i,
+      );
     } finally {
       mClient.release();
     }

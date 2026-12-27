@@ -1,8 +1,4 @@
-import type {
-  PaginatedResult,
-  PlatformNotificationItem,
-  PlatformRole,
-} from "@plantivo/contracts";
+import type { PaginatedResult, PlatformNotificationItem, PlatformRole } from "@plantivo/contracts";
 import { withUserTransaction } from "@plantivo/database";
 import type { Pool } from "pg";
 

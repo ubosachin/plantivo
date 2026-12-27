@@ -144,9 +144,8 @@ export function useUpdateOrganization(tenantId: string) {
   const api = getPlatformApiClient();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (
-      body: Parameters<typeof api.platformConsole.updateOrganization>[1],
-    ) => (await api.platformConsole.updateOrganization(tenantId, body)).data,
+    mutationFn: async (body: Parameters<typeof api.platformConsole.updateOrganization>[1]) =>
+      (await api.platformConsole.updateOrganization(tenantId, body)).data,
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["console", "tenant-detail", tenantId] });
       void qc.invalidateQueries({ queryKey: ["console", "tenants"] });

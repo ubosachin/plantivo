@@ -192,11 +192,14 @@ export function ModuleDetailView({ moduleId }: { moduleId: string }) {
           <Card>
             <CardHeader>
               <CardTitle>Module Dependency Graph & Plan Inclusion</CardTitle>
-              <CardDescription>Prerequisite rules enforced on tenant override activation.</CardDescription>
+              <CardDescription>
+                Prerequisite rules enforced on tenant override activation.
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-xs">
               <p>
-                <strong>Core System Module:</strong> {mod.isCore ? "Yes (Mandatory across workspaces)" : "Optional"}
+                <strong>Core System Module:</strong>{" "}
+                {mod.isCore ? "Yes (Mandatory across workspaces)" : "Optional"}
               </p>
               <p>
                 <strong>Depends On:</strong>{" "}

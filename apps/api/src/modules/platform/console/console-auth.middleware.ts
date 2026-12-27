@@ -87,23 +87,27 @@ export function requireConsolePermission(
       );
 
       if (!decision.allowed) {
-        await withUserTransaction(deps.platformPool, loaded.principal.userId, async ({ client }) => {
-          await recordAuditEvent(client, {
-            scope: "PLATFORM",
-            actorUserId: loaded.principal.userId,
-            actorType: "PLATFORM_ADMIN",
-            eventType: "AUTH_ACCESS_DENIED",
-            entityType: "platform_permission",
-            entityId: requiredPermission,
-            requestId: req.requestId,
-            outcome: "denied",
-            safeMetadata: {
-              platformRole: loaded.principal.platformRole,
-              requiredPermission,
-              path: req.originalUrl,
-            },
-          });
-        }).catch(() => undefined);
+        await withUserTransaction(
+          deps.platformPool,
+          loaded.principal.userId,
+          async ({ client }) => {
+            await recordAuditEvent(client, {
+              scope: "PLATFORM",
+              actorUserId: loaded.principal.userId,
+              actorType: "PLATFORM_ADMIN",
+              eventType: "AUTH_ACCESS_DENIED",
+              entityType: "platform_permission",
+              entityId: requiredPermission,
+              requestId: req.requestId,
+              outcome: "denied",
+              safeMetadata: {
+                platformRole: loaded.principal.platformRole,
+                requiredPermission,
+                path: req.originalUrl,
+              },
+            });
+          },
+        ).catch(() => undefined);
 
         throw new AppError({
           statusCode: 403,

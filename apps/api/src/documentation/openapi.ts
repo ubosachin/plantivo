@@ -578,7 +578,10 @@ export function buildOpenApiDocument(config: ServerConfig) {
           tags: ["Platform Organizations"],
           summary: "Atomically provision tenant workspace, company, domain, plan, and admin invite",
           security: [{ PlatformSessionCookie: [], CsrfHeader: [] }],
-          responses: { "201": { description: "Provisioned summary" }, "200": { description: "Idempotent replay" } },
+          responses: {
+            "201": { description: "Provisioned summary" },
+            "200": { description: "Idempotent replay" },
+          },
         },
       },
       "/platform/tenants/{tenantId}": {

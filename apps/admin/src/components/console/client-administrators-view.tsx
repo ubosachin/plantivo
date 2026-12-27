@@ -207,8 +207,7 @@ export function ClientAdministratorsView() {
                   size="sm"
                   variant="secondary"
                   onClick={async () => {
-                    const nextStatus =
-                      item.membershipStatus === "active" ? "suspended" : "active";
+                    const nextStatus = item.membershipStatus === "active" ? "suspended" : "active";
                     try {
                       await toggleStatusMutation.mutateAsync({
                         tenantId: item.tenantId,
@@ -384,7 +383,13 @@ export function ClientAdministratorsView() {
               </Button>
               <Button
                 type="button"
-                disabled={inviteMutation.isPending || !selectedTenantId || !effectiveCompanyId || !fullName || !email}
+                disabled={
+                  inviteMutation.isPending ||
+                  !selectedTenantId ||
+                  !effectiveCompanyId ||
+                  !fullName ||
+                  !email
+                }
                 onClick={() => void submitInvite()}
               >
                 {inviteMutation.isPending ? "Sending..." : "Send Invitation"}
@@ -433,7 +438,12 @@ export function ClientAdministratorsView() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="ca-email">Official Email</Label>
-              <Input id="ca-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+              <Input
+                id="ca-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">

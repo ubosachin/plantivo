@@ -70,7 +70,10 @@ export function DomainsRegistryView() {
         accessorKey: "tenantName",
         header: "Organization",
         cell: ({ row }) => (
-          <Link href={`/organizations/${row.original.tenantId}`} className="font-medium hover:underline">
+          <Link
+            href={`/organizations/${row.original.tenantId}`}
+            className="font-medium hover:underline"
+          >
             {row.original.tenantName}
           </Link>
         ),

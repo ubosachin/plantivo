@@ -55,9 +55,7 @@ export async function loadPerTenantAggregateMap(
   return map;
 }
 
-export async function loadLatestStorageLimitsMap(
-  client: PoolClient,
-): Promise<
+export async function loadLatestStorageLimitsMap(client: PoolClient): Promise<
   Map<
     string,
     {
@@ -1057,42 +1055,44 @@ export async function transitionOrganizationLifecycle(params: {
   revokedSessionsCount: number;
 }> {
   try {
-    return await withUserTransaction(params.platformPool, params.actorUserId, async ({ client }) => {
-      const tenantRes = await client.query<{ display_name: string }>(
-        `SELECT display_name FROM platform.tenants WHERE id = $1 LIMIT 1`,
-        [params.tenantId],
-      );
-      const t = tenantRes.rows[0];
-      if (!t) {
-        throw new AppError({
-          statusCode: 404,
-          code: "TENANT_NOT_FOUND",
-          message: "Organization was not found.",
-        });
-      }
-
-      if (params.targetStatus === "SUSPENDED" || params.targetStatus === "ARCHIVED") {
-        if (
-          !params.confirmOrganizationName ||
-          params.confirmOrganizationName.trim().toLowerCase() !== t.display_name.trim().toLowerCase()
-        ) {
+    return await withUserTransaction(
+      params.platformPool,
+      params.actorUserId,
+      async ({ client }) => {
+        const tenantRes = await client.query<{ display_name: string }>(
+          `SELECT display_name FROM platform.tenants WHERE id = $1 LIMIT 1`,
+          [params.tenantId],
+        );
+        const t = tenantRes.rows[0];
+        if (!t) {
           throw new AppError({
-            statusCode: 400,
-            code: "VALIDATION_ERROR",
-            message: `Confirmation organization name must match '${t.display_name}'.`,
+            statusCode: 404,
+            code: "TENANT_NOT_FOUND",
+            message: "Organization was not found.",
           });
         }
-      }
 
-      const res = await client.query<{
-        tenant_id: string;
-        previous_status: TenantStatus;
-        new_status: TenantStatus;
-        new_version: number;
-        revoked_sessions_count: number;
-      }>(
-        `SELECT * FROM platform.transition_tenant_lifecycle($1, $2, $3, $4, $5, $6, $7)`,
-        [
+        if (params.targetStatus === "SUSPENDED" || params.targetStatus === "ARCHIVED") {
+          if (
+            !params.confirmOrganizationName ||
+            params.confirmOrganizationName.trim().toLowerCase() !==
+              t.display_name.trim().toLowerCase()
+          ) {
+            throw new AppError({
+              statusCode: 400,
+              code: "VALIDATION_ERROR",
+              message: `Confirmation organization name must match '${t.display_name}'.`,
+            });
+          }
+        }
+
+        const res = await client.query<{
+          tenant_id: string;
+          previous_status: TenantStatus;
+          new_status: TenantStatus;
+          new_version: number;
+          revoked_sessions_count: number;
+        }>(`SELECT * FROM platform.transition_tenant_lifecycle($1, $2, $3, $4, $5, $6, $7)`, [
           params.tenantId,
           params.targetStatus,
           params.reason,
@@ -1100,57 +1100,62 @@ export async function transitionOrganizationLifecycle(params: {
           params.actorUserId,
           params.requestId,
           params.expectedVersion,
-        ],
-      );
-      const row = res.rows[0]!;
+        ]);
+        const row = res.rows[0]!;
 
-      const eventType =
-        params.targetStatus === "SUSPENDED"
-          ? "TENANT_SUSPENDED"
-          : params.targetStatus === "ARCHIVED"
-            ? "TENANT_ARCHIVED"
-            : "TENANT_REACTIVATED";
+        const eventType =
+          params.targetStatus === "SUSPENDED"
+            ? "TENANT_SUSPENDED"
+            : params.targetStatus === "ARCHIVED"
+              ? "TENANT_ARCHIVED"
+              : "TENANT_REACTIVATED";
 
-      await recordAuditEvent(client, {
-        scope: "PLATFORM",
-        tenantId: params.tenantId,
-        actorUserId: params.actorUserId,
-        actorType: "PLATFORM_ADMIN",
-        eventType,
-        entityType: "tenant",
-        entityId: params.tenantId,
-        requestId: params.requestId,
-        outcome: "success",
-        safeMetadata: {
+        await recordAuditEvent(client, {
+          scope: "PLATFORM",
+          tenantId: params.tenantId,
+          actorUserId: params.actorUserId,
+          actorType: "PLATFORM_ADMIN",
+          eventType,
+          entityType: "tenant",
+          entityId: params.tenantId,
+          requestId: params.requestId,
+          outcome: "success",
+          safeMetadata: {
+            previousStatus: row.previous_status,
+            newStatus: row.new_status,
+            reason: params.reason,
+            referenceCode: params.referenceCode ?? null,
+            revokedSessionsCount: row.revoked_sessions_count,
+          },
+        });
+
+        if (params.targetStatus === "SUSPENDED") {
+          await insertDeduplicatedPlatformNotification(client, {
+            category: "ORGANIZATION_SUSPENDED",
+            severity: "high",
+            title: `Organization Suspended: ${t.display_name}`,
+            message: `Organization workspace was suspended (${params.reason}). ${row.revoked_sessions_count} active session(s) revoked.`,
+            relatedTenantId: params.tenantId,
+            relatedResource: `/organizations/${params.tenantId}`,
+            targetRoles: [
+              "PLATFORM_OWNER",
+              "PLATFORM_ADMIN",
+              "PLATFORM_SUPPORT",
+              "PLATFORM_AUDITOR",
+            ],
+            deduplicationKey: `org-suspended-${params.tenantId}-${row.new_version}`,
+          });
+        }
+
+        return {
+          tenantId: row.tenant_id,
           previousStatus: row.previous_status,
           newStatus: row.new_status,
-          reason: params.reason,
-          referenceCode: params.referenceCode ?? null,
+          newVersion: row.new_version,
           revokedSessionsCount: row.revoked_sessions_count,
-        },
-      });
-
-      if (params.targetStatus === "SUSPENDED") {
-        await insertDeduplicatedPlatformNotification(client, {
-          category: "ORGANIZATION_SUSPENDED",
-          severity: "high",
-          title: `Organization Suspended: ${t.display_name}`,
-          message: `Organization workspace was suspended (${params.reason}). ${row.revoked_sessions_count} active session(s) revoked.`,
-          relatedTenantId: params.tenantId,
-          relatedResource: `/organizations/${params.tenantId}`,
-          targetRoles: ["PLATFORM_OWNER", "PLATFORM_ADMIN", "PLATFORM_SUPPORT", "PLATFORM_AUDITOR"],
-          deduplicationKey: `org-suspended-${params.tenantId}-${row.new_version}`,
-        });
-      }
-
-      return {
-        tenantId: row.tenant_id,
-        previousStatus: row.previous_status,
-        newStatus: row.new_status,
-        newVersion: row.new_version,
-        revokedSessionsCount: row.revoked_sessions_count,
-      };
-    });
+        };
+      },
+    );
   } catch (err) {
     rethrowBoundaryAppError(err);
   }

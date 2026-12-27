@@ -17,56 +17,27 @@ export async function getPlatformSecuritySummary(params: {
   actorUserId: string;
 }): Promise<PlatformSecuritySummaryResponse> {
   return withUserTransaction(params.platformPool, params.actorUserId, async ({ client }) => {
-    const [sessionsRes, staffRes, loginsRes, eventsRes] = await Promise.all([
-      client.query<{ active_cnt: string }>(
-        `SELECT count(*)::text AS active_cnt
-         FROM identity.sessions
-         WHERE authentication_realm = 'PLATFORM'
-           AND revoked_at IS NULL
-           AND idle_expires_at > now()
-           AND absolute_expires_at > now()`,
-      ),
-      client.query<{
-        active_staff: string;
-        mfa_staff: string;
-        suspended_staff: string;
-      }>(
-        `SELECT
-           count(*) FILTER (WHERE pm.status = 'active')::text AS active_staff,
-           count(*) FILTER (WHERE pm.status = 'active' AND EXISTS (
-             SELECT 1 FROM identity.mfa_factors mf
-             WHERE mf.user_id = pm.user_id AND mf.authentication_realm = 'PLATFORM' AND mf.status = 'ACTIVE'
-           ))::text AS mfa_staff,
-           count(*) FILTER (WHERE pm.status = 'suspended')::text AS suspended_staff
-         FROM platform.platform_memberships pm`,
-      ),
-      client.query<{ failed_24h: string; restricted_cnt: string }>(
-        `SELECT
-           (SELECT count(*)::text FROM identity.login_attempts
-            WHERE authentication_realm = 'PLATFORM' AND outcome IN ('failure','restricted')
-              AND attempted_at >= now() - interval '24 hours') AS failed_24h,
-           (SELECT count(*)::text FROM identity.login_restrictions
-            WHERE authentication_realm = 'PLATFORM' AND restricted_until > now()) AS restricted_cnt`,
-      ),
-      client.query<{ priv_changes: string; recovery_cnt: string }>(
-        `SELECT
-           count(*) FILTER (WHERE event_type IN ('PLATFORM_ROLE_CHANGED','PLATFORM_MEMBERSHIP_SUSPENDED','PLATFORM_STAFF_INVITED'))::text AS priv_changes,
-           count(*) FILTER (WHERE event_type IN ('AUTH_PASSWORD_RESET_COMPLETED','AUTH_RECOVERY_CODE_USED','AUTH_MFA_RECOVERY_REGENERATED'))::text AS recovery_cnt
-         FROM identity.security_events
-         WHERE authentication_realm = 'PLATFORM'
-           AND created_at >= now() - interval '7 days'`,
-      ),
-    ]);
+    const res = await client.query<{
+      active_platform_sessions: string;
+      active_staff_count: string;
+      mfa_enrolled_staff_count: string;
+      failed_logins_24h: string;
+      restricted_accounts_count: string;
+      suspended_memberships_count: string;
+      recent_privilege_changes_count: string;
+      recent_recovery_events_count: string;
+    }>(`SELECT * FROM platform.get_platform_security_summary()`);
 
+    const row = res.rows[0];
     return {
-      activePlatformSessions: Number(sessionsRes.rows[0]?.active_cnt ?? "0"),
-      activeStaffCount: Number(staffRes.rows[0]?.active_staff ?? "0"),
-      mfaEnrolledStaffCount: Number(staffRes.rows[0]?.mfa_staff ?? "0"),
-      failedLogins24h: Number(loginsRes.rows[0]?.failed_24h ?? "0"),
-      restrictedAccountsCount: Number(loginsRes.rows[0]?.restricted_cnt ?? "0"),
-      suspendedMembershipsCount: Number(staffRes.rows[0]?.suspended_staff ?? "0"),
-      recentPrivilegeChangesCount: Number(eventsRes.rows[0]?.priv_changes ?? "0"),
-      recentRecoveryEventsCount: Number(eventsRes.rows[0]?.recovery_cnt ?? "0"),
+      activePlatformSessions: Number(row?.active_platform_sessions ?? "0"),
+      activeStaffCount: Number(row?.active_staff_count ?? "0"),
+      mfaEnrolledStaffCount: Number(row?.mfa_enrolled_staff_count ?? "0"),
+      failedLogins24h: Number(row?.failed_logins_24h ?? "0"),
+      restrictedAccountsCount: Number(row?.restricted_accounts_count ?? "0"),
+      suspendedMembershipsCount: Number(row?.suspended_memberships_count ?? "0"),
+      recentPrivilegeChangesCount: Number(row?.recent_privilege_changes_count ?? "0"),
+      recentRecoveryEventsCount: Number(row?.recent_recovery_events_count ?? "0"),
     };
   });
 }
@@ -217,25 +188,29 @@ export async function revokePlatformSessionByAdmin(params: {
   requestId: string;
 }) {
   try {
-    return await withUserTransaction(params.platformPool, params.actorUserId, async ({ client }) => {
-      const res = await client.query<{ session_id: string; user_id: string }>(
-        `SELECT * FROM platform.revoke_platform_session_admin($1)`,
-        [params.sessionId],
-      );
-      const row = res.rows[0]!;
-      await recordAuditEvent(client, {
-        scope: "PLATFORM",
-        actorUserId: params.actorUserId,
-        actorType: "PLATFORM_ADMIN",
-        eventType: "PLATFORM_SESSION_REVOKED",
-        entityType: "platform_session",
-        entityId: row.session_id,
-        requestId: params.requestId,
-        outcome: "success",
-        safeMetadata: { targetUserId: row.user_id },
-      });
-      return { sessionId: row.session_id, revoked: true };
-    });
+    return await withUserTransaction(
+      params.platformPool,
+      params.actorUserId,
+      async ({ client }) => {
+        const res = await client.query<{ session_id: string; user_id: string }>(
+          `SELECT * FROM platform.revoke_platform_session_admin($1)`,
+          [params.sessionId],
+        );
+        const row = res.rows[0]!;
+        await recordAuditEvent(client, {
+          scope: "PLATFORM",
+          actorUserId: params.actorUserId,
+          actorType: "PLATFORM_ADMIN",
+          eventType: "PLATFORM_SESSION_REVOKED",
+          entityType: "platform_session",
+          entityId: row.session_id,
+          requestId: params.requestId,
+          outcome: "success",
+          safeMetadata: { targetUserId: row.user_id },
+        });
+        return { sessionId: row.session_id, revoked: true };
+      },
+    );
   } catch (err) {
     rethrowBoundaryAppError(err);
   }

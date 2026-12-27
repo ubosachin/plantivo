@@ -63,7 +63,10 @@ export function UsageLimitsView() {
         accessorKey: "tenantName",
         header: "Organization",
         cell: ({ row }) => (
-          <Link href={`/organizations/${row.original.tenantId}`} className="font-medium hover:underline">
+          <Link
+            href={`/organizations/${row.original.tenantId}`}
+            className="font-medium hover:underline"
+          >
             {row.original.tenantName}
           </Link>
         ),
@@ -129,10 +132,33 @@ export function UsageLimitsView() {
         />
 
         <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard label="Tracked Quotas" value={summary?.totalTrackedMetrics ?? 0} icon={<Gauge className="size-4" />} />
-          <StatCard label="Approaching Limit" value={summary?.approachingLimitCount ?? 0} tone="warning" icon={<AlertTriangle className="size-4" />} />
-          <StatCard label="Reached / Over Limit" value={(summary?.limitReachedCount ?? 0) + (summary?.overLimitCount ?? 0)} tone={(summary && (summary.limitReachedCount + summary.overLimitCount > 0)) ? "danger" : "neutral"} icon={<AlertOctagon className="size-4" />} />
-          <StatCard label="Unlimited Allocations" value={summary?.unlimitedCount ?? 0} tone="accent" icon={<InfinityIcon className="size-4" />} />
+          <StatCard
+            label="Tracked Quotas"
+            value={summary?.totalTrackedMetrics ?? 0}
+            icon={<Gauge className="size-4" />}
+          />
+          <StatCard
+            label="Approaching Limit"
+            value={summary?.approachingLimitCount ?? 0}
+            tone="warning"
+            icon={<AlertTriangle className="size-4" />}
+          />
+          <StatCard
+            label="Reached / Over Limit"
+            value={(summary?.limitReachedCount ?? 0) + (summary?.overLimitCount ?? 0)}
+            tone={
+              summary && summary.limitReachedCount + summary.overLimitCount > 0
+                ? "danger"
+                : "neutral"
+            }
+            icon={<AlertOctagon className="size-4" />}
+          />
+          <StatCard
+            label="Unlimited Allocations"
+            value={summary?.unlimitedCount ?? 0}
+            tone="accent"
+            icon={<InfinityIcon className="size-4" />}
+          />
         </div>
 
         <FilterBar

@@ -78,7 +78,10 @@ export function EntitlementsView() {
         accessorKey: "tenantName",
         header: "Organization",
         cell: ({ row }) => (
-          <Link href={`/organizations/${row.original.tenantId}`} className="font-medium hover:underline">
+          <Link
+            href={`/organizations/${row.original.tenantId}`}
+            className="font-medium hover:underline"
+          >
             {row.original.tenantName}
           </Link>
         ),
@@ -206,7 +209,9 @@ export function EntitlementsView() {
               </Button>
               <Button
                 type="button"
-                disabled={upsertMutation.isPending || !tenantId || !moduleId || reason.trim().length < 5}
+                disabled={
+                  upsertMutation.isPending || !tenantId || !moduleId || reason.trim().length < 5
+                }
                 onClick={() => void submitOverride()}
               >
                 {upsertMutation.isPending ? "Saving..." : "Apply Override"}

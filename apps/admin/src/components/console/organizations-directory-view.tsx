@@ -60,17 +60,11 @@ export function OrganizationsDirectoryView() {
   const page = Number(searchParams.get("page") ?? "1") || 1;
   const status = (searchParams.get("status") ?? "") as TenantStatus | "";
   const subscriptionStatus = (searchParams.get("subscriptionStatus") ?? "") as
-    | SubscriptionStatus
-    | "";
+    SubscriptionStatus | "";
   const planCode = searchParams.get("planCode") ?? "";
-  const domainStatus = (searchParams.get("domainStatus") ?? "") as
-    | DomainVerificationStatus
-    | "";
+  const domainStatus = (searchParams.get("domainStatus") ?? "") as DomainVerificationStatus | "";
   const usageThreshold = (searchParams.get("usageThreshold") ?? "all") as
-    | "all"
-    | "approaching"
-    | "reached"
-    | "over";
+    "all" | "approaching" | "reached" | "over";
   const sortBy = searchParams.get("sortBy") ?? "created_at";
   const sortDir = (searchParams.get("sortDir") ?? "desc") as "asc" | "desc";
 
@@ -109,11 +103,11 @@ export function OrganizationsDirectoryView() {
 
   const hasActiveFilters = Boolean(
     searchInput ||
-      status ||
-      subscriptionStatus ||
-      planCode ||
-      domainStatus ||
-      usageThreshold !== "all",
+    status ||
+    subscriptionStatus ||
+    planCode ||
+    domainStatus ||
+    usageThreshold !== "all",
   );
 
   async function handleExport(format: "csv" | "xlsx") {
@@ -436,11 +430,17 @@ export function OrganizationsDirectoryView() {
       {selectedCount > 0 ? (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--plantivo-accent)]/40 bg-[var(--plantivo-accent)]/10 px-3.5 py-2 text-xs">
           <span className="font-medium">
-            {selectedCount} organization{selectedCount === 1 ? "" : "s"} selected for directory inspection.
+            {selectedCount} organization{selectedCount === 1 ? "" : "s"} selected for directory
+            inspection.
           </span>
           <div className="flex items-center gap-2">
             {canExport ? (
-              <Button type="button" size="sm" variant="secondary" onClick={() => void handleExport("xlsx")}>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => void handleExport("xlsx")}
+              >
                 Export Summary XLSX
               </Button>
             ) : null}
@@ -496,7 +496,8 @@ export function OrganizationsDirectoryView() {
       <div className="flex items-center gap-2 text-[11px] text-[var(--plantivo-text-secondary)]">
         <Building2 className="size-3.5" />
         <span>
-          Organizations are preserved non-destructively. Bulk suspension is intentionally disabled to prevent accidental multi-tenant outage.
+          Organizations are preserved non-destructively. Bulk suspension is intentionally disabled
+          to prevent accidental multi-tenant outage.
         </span>
       </div>
     </div>

@@ -238,6 +238,7 @@ const PATH_LABELS: Record<string, string> = {
 export function resolveBreadcrumbs(pathname: string): BreadcrumbSegment[] {
   const parts = pathname.split("/").filter(Boolean);
   const crumbs: BreadcrumbSegment[] = [{ label: "Console", href: "/dashboard" }];
+  const nonRoutablePrefixes = new Set(["system", "settings"]);
 
   let cumulative = "";
   parts.forEach((seg, idx) => {
@@ -245,7 +246,7 @@ export function resolveBreadcrumbs(pathname: string): BreadcrumbSegment[] {
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(seg);
     const label = isUuid ? "Details" : (PATH_LABELS[seg] ?? seg.replace(/-/g, " "));
     const isLast = idx === parts.length - 1;
-    crumbs.push(isLast ? { label } : { label, href: cumulative });
+    crumbs.push(isLast || nonRoutablePrefixes.has(seg) ? { label } : { label, href: cumulative });
   });
 
   return crumbs;

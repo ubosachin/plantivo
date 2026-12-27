@@ -243,7 +243,7 @@ export function ReportsView() {
     fileLabel: string;
   } | null>(null);
 
-  const activeReportCode = selectedCode ?? (catalogQuery.data?.[0]?.reportCode ?? null);
+  const activeReportCode = selectedCode ?? catalogQuery.data?.[0]?.reportCode ?? null;
   const previewQuery = useReportPreview(activeReportCode);
 
   const previewCols = React.useMemo<

@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  Input,
-  StatusBadge,
-} from "@plantivo/ui";
+import { Dialog, DialogContent, DialogTitle, Input, StatusBadge } from "@plantivo/ui";
 import { ArrowRight, Boxes, Building2, CreditCard, Globe, Search, UserCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import * as React from "react";
@@ -193,7 +187,9 @@ export function CommandPalette({
                 >
                   <span className="flex items-center gap-2">
                     <Boxes className="size-3.5 text-[var(--plantivo-accent)]" />
-                    <span className="font-medium text-[var(--plantivo-text-primary)]">{m.name}</span>
+                    <span className="font-medium text-[var(--plantivo-text-primary)]">
+                      {m.name}
+                    </span>
                     <span className="font-mono text-[11px] text-[var(--plantivo-text-secondary)]">
                       {m.moduleCode}
                     </span>

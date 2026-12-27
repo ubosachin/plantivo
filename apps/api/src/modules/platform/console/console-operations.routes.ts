@@ -1,7 +1,4 @@
-import {
-  evaluatePlatformPermission,
-  getPlatformRolePermissions,
-} from "@plantivo/authorization";
+import { evaluatePlatformPermission, getPlatformRolePermissions } from "@plantivo/authorization";
 import { recordAuditEvent, withUserTransaction } from "@plantivo/database";
 import {
   exportReportSchema,
@@ -313,20 +310,24 @@ export function createConsoleOperationsRouter(deps: ConsoleRouterDeps): Router {
     }
   });
 
-  router.get("/notifications/unread-count", guard("platform.notifications.read"), async (req, res, next) => {
-    try {
-      const ctx = getConsoleContext(req);
-      const data = await getUnreadNotificationCount({
-        platformPool: deps.platformPool,
-        actorUserId: ctx.principal.userId,
-        actorRole: ctx.principal.platformRole,
-        platformMembershipId: ctx.platformMembershipId,
-      });
-      res.json(okEnvelope(req.requestId, data));
-    } catch (err) {
-      next(err);
-    }
-  });
+  router.get(
+    "/notifications/unread-count",
+    guard("platform.notifications.read"),
+    async (req, res, next) => {
+      try {
+        const ctx = getConsoleContext(req);
+        const data = await getUnreadNotificationCount({
+          platformPool: deps.platformPool,
+          actorUserId: ctx.principal.userId,
+          actorRole: ctx.principal.platformRole,
+          platformMembershipId: ctx.platformMembershipId,
+        });
+        res.json(okEnvelope(req.requestId, data));
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
 
   router.post(
     "/notifications/:notificationId/read",
@@ -719,65 +720,77 @@ export function createConsoleOperationsRouter(deps: ConsoleRouterDeps): Router {
     }
   });
 
-  router.get("/reports/:reportCode/preview", guard("platform.reports.read"), async (req, res, next) => {
-    try {
-      const ctx = getConsoleContext(req);
-      const tenantId = getQueryString(req.query.tenantId);
-      if (tenantId) parseUuidParam(tenantId, "tenantId");
-      const data = await previewOperationalReport({
-        platformPool: deps.platformPool,
-        principal: ctx.principal,
-        reportCode: String(req.params.reportCode ?? "") as ReportCode,
-        filters: {
-          tenantId,
-          status: getQueryString(req.query.status),
-          from: getQueryString(req.query.from),
-          to: getQueryString(req.query.to),
-        },
-      });
-      res.json(okEnvelope(req.requestId, data));
-    } catch (err) {
-      next(err);
-    }
-  });
+  router.get(
+    "/reports/:reportCode/preview",
+    guard("platform.reports.read"),
+    async (req, res, next) => {
+      try {
+        const ctx = getConsoleContext(req);
+        const tenantId = getQueryString(req.query.tenantId);
+        if (tenantId) parseUuidParam(tenantId, "tenantId");
+        const data = await previewOperationalReport({
+          platformPool: deps.platformPool,
+          principal: ctx.principal,
+          reportCode: String(req.params.reportCode ?? "") as ReportCode,
+          filters: {
+            tenantId,
+            status: getQueryString(req.query.status),
+            from: getQueryString(req.query.from),
+            to: getQueryString(req.query.to),
+          },
+        });
+        res.json(okEnvelope(req.requestId, data));
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
 
-  router.post("/reports/:reportCode/export", guard("platform.reports.export"), async (req, res, next) => {
-    try {
-      const ctx = getConsoleContext(req);
-      const input = exportReportSchema.parse(req.body ?? {});
-      const data = await createOperationalReportExport({
-        platformPool: deps.platformPool,
-        config: deps.config,
-        principal: ctx.principal,
-        platformMembershipId: ctx.platformMembershipId,
-        reportCode: String(req.params.reportCode ?? "") as ReportCode,
-        input,
-        requestId: req.requestId,
-      });
-      res.status(201).json(okEnvelope(req.requestId, data));
-    } catch (err) {
-      next(err);
-    }
-  });
+  router.post(
+    "/reports/:reportCode/export",
+    guard("platform.reports.export"),
+    async (req, res, next) => {
+      try {
+        const ctx = getConsoleContext(req);
+        const input = exportReportSchema.parse(req.body ?? {});
+        const data = await createOperationalReportExport({
+          platformPool: deps.platformPool,
+          config: deps.config,
+          principal: ctx.principal,
+          platformMembershipId: ctx.platformMembershipId,
+          reportCode: String(req.params.reportCode ?? "") as ReportCode,
+          input,
+          requestId: req.requestId,
+        });
+        res.status(201).json(okEnvelope(req.requestId, data));
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
 
-  router.get("/exports/:exportId/download", guard("platform.reports.export"), async (req, res, next) => {
-    try {
-      const ctx = getConsoleContext(req);
-      const exportId = parseUuidParam(req.params.exportId, "exportId");
-      const file = await downloadOperationalExport({
-        platformPool: deps.platformPool,
-        config: deps.config,
-        principal: ctx.principal,
-        exportId,
-      });
-      res.setHeader("Content-Type", file.contentType);
-      res.setHeader("Content-Disposition", `attachment; filename="${file.fileName}"`);
-      res.setHeader("Cache-Control", "no-store");
-      res.send(file.body);
-    } catch (err) {
-      next(err);
-    }
-  });
+  router.get(
+    "/exports/:exportId/download",
+    guard("platform.reports.export"),
+    async (req, res, next) => {
+      try {
+        const ctx = getConsoleContext(req);
+        const exportId = parseUuidParam(req.params.exportId, "exportId");
+        const file = await downloadOperationalExport({
+          platformPool: deps.platformPool,
+          config: deps.config,
+          principal: ctx.principal,
+          exportId,
+        });
+        res.setHeader("Content-Type", file.contentType);
+        res.setHeader("Content-Disposition", `attachment; filename="${file.fileName}"`);
+        res.setHeader("Cache-Control", "no-store");
+        res.send(file.body);
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
 
   return router;
 }

@@ -474,7 +474,12 @@ export async function assignTenantSubscription(params: {
         `INSERT INTO platform.tenant_status_history (
           tenant_id, previous_status, new_status, reason, actor_id, request_id
         ) VALUES ($1, 'TRIAL', 'ACTIVE', $2, $3, $4)`,
-        [params.tenantId, `Subscription upgraded: ${params.input.reason}`, params.actorUserId, params.requestId],
+        [
+          params.tenantId,
+          `Subscription upgraded: ${params.input.reason}`,
+          params.actorUserId,
+          params.requestId,
+        ],
       );
     }
 

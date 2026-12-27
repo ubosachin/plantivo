@@ -49,3 +49,28 @@
 
 - **Decision:** Encrypt sensitive recipient/action-link email payloads with AES-256-GCM inside `jobs.email_deliveries` (clearing `encrypted_payload` after dispatch) and deliver asynchronously via `pg-boss` `send-auth-email` queue in `apps/worker` (`EMAIL_DRIVER=local` JSON mailbox or `EMAIL_DRIVER=smtp` / Mailpit).
 - **Rationale:** Decouples HTTP login/reset latency from external SMTP reliability while preventing long-lived plaintext tokens in database tables or logs.
+
+## ADR-011: Narrow `SECURITY DEFINER` Console Boundary Procedures Over Broad `core.*` Grants (Phase 3)
+
+- **Decision:** Expose cross-tenant counts, company metadata summaries, tenant admin directories, security summaries (including `identity.login_restrictions`), transactional provisioning (`platform.provision_tenant_workspace`), lifecycle transitions, and `pgboss` job inspection/allowlisted retries via `SECURITY DEFINER` PostgreSQL functions guarded by `platform._assert_console_caller()`.
+- **Rationale:** Keeps `plantivo_platform_api` strictly barred from raw `SELECT` scans across `core.companies`, `core.plants`, `core.warehouses`, and `identity.login_restrictions`, enforcing least-privilege isolation even if an API route regresses.
+
+## ADR-012: 5-Role, 34-Permission Deny-by-Default Console RBAC with Recent Reauthentication (Phase 3)
+
+- **Decision:** Enforce a fixed Phase 3 RBAC matrix (`PLATFORM_OWNER`, `PLATFORM_ADMIN`, `PLATFORM_SUPPORT`, `PLATFORM_BILLING`, `PLATFORM_AUDITOR`) across 34 granular permission codes in `@plantivo/authorization` and `@plantivo/contracts`, backed by mandatory MFA (`mfaEnabled === true`) and `REAUTHENTICATION_REQUIRED` enforcement (`ReauthModal`) on 21 sensitive mutations.
+- **Rationale:** Separates billing, read-only audit, support diagnostics, day-to-day administration, and destructive owner privileges while protecting high-impact operations against unlocked console terminals.
+
+## ADR-013: Atomic Idempotent Provisioning & Optimistic-Locked Non-Destructive Lifecycle (Phase 3)
+
+- **Decision:** Track tenant creation requests in `platform.provisioning_operations` with unique `idempotency_reference` and request payload fingerprints, enforce optimistic concurrency (`platform.tenants.version`) on tenant edits/suspensions/reactivations/archivals, and revoke only the suspended tenant's `TENANT` sessions.
+- **Rationale:** Prevents duplicate workspace provisioning on network retries, blocks stale-state overwrite races, preserves sibling tenant access for multi-tenant users, and guarantees zero permanent customer data deletion.
+
+## ADR-014: Dependency-Aware Module Overrides Without Fabricated Commercial Revenue (Phase 3)
+
+- **Decision:** Record module prerequisites in `platform.module_dependencies` (`409 MISSING_MODULE_DEPENDENCIES` unless `enableMissingDependencies: true` atomically enables prerequisites), mark unbuilt ERP domains explicitly as `REGISTERED` metadata, and defer financial/MRR/invoice ledgers until Phase 4.
+- **Rationale:** Avoids broken dependency activations or synthetic billing metrics in the Console control plane.
+
+## ADR-015: Real Time-Series Snapshots, Worker Notification Deduplication & Formula-Safe Reports (Phase 3)
+
+- **Decision:** Persist daily tenant consumption in `platform.usage_snapshots`, sweep expiring trials/subscriptions/high-utilization alerts idempotently via `pgboss` `platform-notifications` queue (`uq_platform_notifications_dedup`), and export real CSV (with formula-injection escaping) and OpenXML `.xlsx` workbooks through `@plantivo/tenancy` scoped storage.
+- **Rationale:** Ensures every chart, alert badge, and operational report reflects verifiable PostgreSQL state without external runtime dependencies or spreadsheet CSV injection risk.

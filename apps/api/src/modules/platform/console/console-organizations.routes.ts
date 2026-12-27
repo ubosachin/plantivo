@@ -53,7 +53,10 @@ export interface ConsoleRouterDeps {
 
 export function createConsoleOrganizationsRouter(deps: ConsoleRouterDeps): Router {
   const router = Router();
-  const guard = (perm: Parameters<typeof requireConsolePermission>[1], opts?: { requireReauth?: boolean; actionLabel?: string }) =>
+  const guard = (
+    perm: Parameters<typeof requireConsolePermission>[1],
+    opts?: { requireReauth?: boolean; actionLabel?: string },
+  ) =>
     requireConsolePermission({ platformPool: deps.platformPool, config: deps.config }, perm, opts);
 
   // Dashboard & Analytics
@@ -93,31 +96,39 @@ export function createConsoleOrganizationsRouter(deps: ConsoleRouterDeps): Route
     }
   });
 
-  router.get("/dashboard/plan-distribution", guard("platform.subscriptions.read"), async (req, res, next) => {
-    try {
-      const ctx = getConsoleContext(req);
-      const data = await getDashboardPlanDistribution({
-        platformPool: deps.platformPool,
-        actorUserId: ctx.principal.userId,
-      });
-      res.json(okEnvelope(req.requestId, data));
-    } catch (err) {
-      next(err);
-    }
-  });
+  router.get(
+    "/dashboard/plan-distribution",
+    guard("platform.subscriptions.read"),
+    async (req, res, next) => {
+      try {
+        const ctx = getConsoleContext(req);
+        const data = await getDashboardPlanDistribution({
+          platformPool: deps.platformPool,
+          actorUserId: ctx.principal.userId,
+        });
+        res.json(okEnvelope(req.requestId, data));
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
 
-  router.get("/dashboard/module-adoption", guard("platform.modules.read"), async (req, res, next) => {
-    try {
-      const ctx = getConsoleContext(req);
-      const data = await getDashboardModuleAdoption({
-        platformPool: deps.platformPool,
-        actorUserId: ctx.principal.userId,
-      });
-      res.json(okEnvelope(req.requestId, data));
-    } catch (err) {
-      next(err);
-    }
-  });
+  router.get(
+    "/dashboard/module-adoption",
+    guard("platform.modules.read"),
+    async (req, res, next) => {
+      try {
+        const ctx = getConsoleContext(req);
+        const data = await getDashboardModuleAdoption({
+          platformPool: deps.platformPool,
+          actorUserId: ctx.principal.userId,
+        });
+        res.json(okEnvelope(req.requestId, data));
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
 
   router.get("/dashboard/alerts", guard("platform.notifications.read"), async (req, res, next) => {
     try {
@@ -135,65 +146,69 @@ export function createConsoleOrganizationsRouter(deps: ConsoleRouterDeps): Route
   });
 
   // Availability check for organization creation wizard
-  router.get("/tenants/check-availability", guard("platform.tenants.create"), async (req, res, next) => {
-    try {
-      const ctx = getConsoleContext(req);
-      const slug = getQueryString(req.query.slug);
-      const tenantCode = getQueryString(req.query.tenantCode)?.toUpperCase();
-      const subdomainSlug = getQueryString(req.query.subdomainSlug);
+  router.get(
+    "/tenants/check-availability",
+    guard("platform.tenants.create"),
+    async (req, res, next) => {
+      try {
+        const ctx = getConsoleContext(req);
+        const slug = getQueryString(req.query.slug);
+        const tenantCode = getQueryString(req.query.tenantCode)?.toUpperCase();
+        const subdomainSlug = getQueryString(req.query.subdomainSlug);
 
-      const data = await withUserTransaction(
-        deps.platformPool,
-        ctx.principal.userId,
-        async ({ client }) => {
-          let slugAvailable = true;
-          let tenantCodeAvailable = true;
-          let subdomainAvailable = true;
-          let proposedHostname: string | null = null;
+        const data = await withUserTransaction(
+          deps.platformPool,
+          ctx.principal.userId,
+          async ({ client }) => {
+            let slugAvailable = true;
+            let tenantCodeAvailable = true;
+            let subdomainAvailable = true;
+            let proposedHostname: string | null = null;
 
-          if (slug) {
-            const parsedSlug = tenantSlugSchema.safeParse(slug);
-            if (!parsedSlug.success) {
-              slugAvailable = false;
-            } else {
-              const r = await client.query<{ id: string }>(
-                `SELECT id FROM platform.tenants WHERE lower(slug) = lower($1) LIMIT 1`,
-                [parsedSlug.data],
-              );
-              slugAvailable = r.rows.length === 0;
+            if (slug) {
+              const parsedSlug = tenantSlugSchema.safeParse(slug);
+              if (!parsedSlug.success) {
+                slugAvailable = false;
+              } else {
+                const r = await client.query<{ id: string }>(
+                  `SELECT id FROM platform.tenants WHERE lower(slug) = lower($1) LIMIT 1`,
+                  [parsedSlug.data],
+                );
+                slugAvailable = r.rows.length === 0;
+              }
             }
-          }
 
-          if (tenantCode) {
-            const r = await client.query<{ id: string }>(
-              `SELECT id FROM platform.tenants WHERE upper(tenant_code) = upper($1) LIMIT 1`,
-              [tenantCode],
-            );
-            tenantCodeAvailable = r.rows.length === 0;
-          }
-
-          if (subdomainSlug) {
-            const parsedSub = tenantSlugSchema.safeParse(subdomainSlug);
-            if (!parsedSub.success || !validatePlatformSubdomainSlug(subdomainSlug)) {
-              subdomainAvailable = false;
-            } else {
-              proposedHostname = `${parsedSub.data}.${deps.config.PLATFORM_BASE_DOMAIN}`;
+            if (tenantCode) {
               const r = await client.query<{ id: string }>(
-                `SELECT id FROM platform.tenant_domains WHERE lower(hostname) = lower($1) LIMIT 1`,
-                [proposedHostname],
+                `SELECT id FROM platform.tenants WHERE upper(tenant_code) = upper($1) LIMIT 1`,
+                [tenantCode],
               );
-              subdomainAvailable = r.rows.length === 0;
+              tenantCodeAvailable = r.rows.length === 0;
             }
-          }
 
-          return { slugAvailable, tenantCodeAvailable, subdomainAvailable, proposedHostname };
-        },
-      );
-      res.json(okEnvelope(req.requestId, data));
-    } catch (err) {
-      next(err);
-    }
-  });
+            if (subdomainSlug) {
+              const parsedSub = tenantSlugSchema.safeParse(subdomainSlug);
+              if (!parsedSub.success || !validatePlatformSubdomainSlug(subdomainSlug)) {
+                subdomainAvailable = false;
+              } else {
+                proposedHostname = `${parsedSub.data}.${deps.config.PLATFORM_BASE_DOMAIN}`;
+                const r = await client.query<{ id: string }>(
+                  `SELECT id FROM platform.tenant_domains WHERE lower(hostname) = lower($1) LIMIT 1`,
+                  [proposedHostname],
+                );
+                subdomainAvailable = r.rows.length === 0;
+              }
+            }
+
+            return { slugAvailable, tenantCodeAvailable, subdomainAvailable, proposedHostname };
+          },
+        );
+        res.json(okEnvelope(req.requestId, data));
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
 
   // Organizations directory & lifecycle
   router.get("/tenants", guard("platform.tenants.read"), async (req, res, next) => {
@@ -380,65 +395,81 @@ export function createConsoleOrganizationsRouter(deps: ConsoleRouterDeps): Route
   );
 
   // Scoped organization detail tabs
-  router.get("/tenants/:tenantId/companies", guard("platform.tenants.read"), async (req, res, next) => {
-    try {
-      const ctx = getConsoleContext(req);
-      const tenantId = parseUuidParam(req.params.tenantId, "tenantId");
-      const detail = await getOrganizationDetail({
-        platformPool: deps.platformPool,
-        actorUserId: ctx.principal.userId,
-        tenantId,
-      });
-      res.json(okEnvelope(req.requestId, detail.companies));
-    } catch (err) {
-      next(err);
-    }
-  });
+  router.get(
+    "/tenants/:tenantId/companies",
+    guard("platform.tenants.read"),
+    async (req, res, next) => {
+      try {
+        const ctx = getConsoleContext(req);
+        const tenantId = parseUuidParam(req.params.tenantId, "tenantId");
+        const detail = await getOrganizationDetail({
+          platformPool: deps.platformPool,
+          actorUserId: ctx.principal.userId,
+          tenantId,
+        });
+        res.json(okEnvelope(req.requestId, detail.companies));
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
 
-  router.get("/tenants/:tenantId/administrators", guard("platform.tenant_admins.read"), async (req, res, next) => {
-    try {
-      const ctx = getConsoleContext(req);
-      const tenantId = parseUuidParam(req.params.tenantId, "tenantId");
-      const detail = await getOrganizationDetail({
-        platformPool: deps.platformPool,
-        actorUserId: ctx.principal.userId,
-        tenantId,
-      });
-      res.json(okEnvelope(req.requestId, detail.administrators));
-    } catch (err) {
-      next(err);
-    }
-  });
+  router.get(
+    "/tenants/:tenantId/administrators",
+    guard("platform.tenant_admins.read"),
+    async (req, res, next) => {
+      try {
+        const ctx = getConsoleContext(req);
+        const tenantId = parseUuidParam(req.params.tenantId, "tenantId");
+        const detail = await getOrganizationDetail({
+          platformPool: deps.platformPool,
+          actorUserId: ctx.principal.userId,
+          tenantId,
+        });
+        res.json(okEnvelope(req.requestId, detail.administrators));
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
 
-  router.get("/tenants/:tenantId/subscription", guard("platform.subscriptions.read"), async (req, res, next) => {
-    try {
-      const ctx = getConsoleContext(req);
-      const tenantId = parseUuidParam(req.params.tenantId, "tenantId");
-      const detail = await getOrganizationDetail({
-        platformPool: deps.platformPool,
-        actorUserId: ctx.principal.userId,
-        tenantId,
-      });
-      res.json(okEnvelope(req.requestId, detail.subscription));
-    } catch (err) {
-      next(err);
-    }
-  });
+  router.get(
+    "/tenants/:tenantId/subscription",
+    guard("platform.subscriptions.read"),
+    async (req, res, next) => {
+      try {
+        const ctx = getConsoleContext(req);
+        const tenantId = parseUuidParam(req.params.tenantId, "tenantId");
+        const detail = await getOrganizationDetail({
+          platformPool: deps.platformPool,
+          actorUserId: ctx.principal.userId,
+          tenantId,
+        });
+        res.json(okEnvelope(req.requestId, detail.subscription));
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
 
-  router.get("/tenants/:tenantId/modules", guard("platform.modules.read"), async (req, res, next) => {
-    try {
-      const ctx = getConsoleContext(req);
-      const tenantId = parseUuidParam(req.params.tenantId, "tenantId");
-      const detail = await getOrganizationDetail({
-        platformPool: deps.platformPool,
-        actorUserId: ctx.principal.userId,
-        tenantId,
-      });
-      res.json(okEnvelope(req.requestId, detail.modules));
-    } catch (err) {
-      next(err);
-    }
-  });
+  router.get(
+    "/tenants/:tenantId/modules",
+    guard("platform.modules.read"),
+    async (req, res, next) => {
+      try {
+        const ctx = getConsoleContext(req);
+        const tenantId = parseUuidParam(req.params.tenantId, "tenantId");
+        const detail = await getOrganizationDetail({
+          platformPool: deps.platformPool,
+          actorUserId: ctx.principal.userId,
+          tenantId,
+        });
+        res.json(okEnvelope(req.requestId, detail.modules));
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
 
   router.get("/tenants/:tenantId/usage", guard("platform.usage.read"), async (req, res, next) => {
     try {
@@ -455,90 +486,112 @@ export function createConsoleOrganizationsRouter(deps: ConsoleRouterDeps): Route
     }
   });
 
-  router.get("/tenants/:tenantId/domains", guard("platform.domains.read"), async (req, res, next) => {
-    try {
-      const ctx = getConsoleContext(req);
-      const tenantId = parseUuidParam(req.params.tenantId, "tenantId");
-      const detail = await getOrganizationDetail({
-        platformPool: deps.platformPool,
-        actorUserId: ctx.principal.userId,
-        tenantId,
-      });
-      res.json(okEnvelope(req.requestId, detail.domains));
-    } catch (err) {
-      next(err);
-    }
-  });
+  router.get(
+    "/tenants/:tenantId/domains",
+    guard("platform.domains.read"),
+    async (req, res, next) => {
+      try {
+        const ctx = getConsoleContext(req);
+        const tenantId = parseUuidParam(req.params.tenantId, "tenantId");
+        const detail = await getOrganizationDetail({
+          platformPool: deps.platformPool,
+          actorUserId: ctx.principal.userId,
+          tenantId,
+        });
+        res.json(okEnvelope(req.requestId, detail.domains));
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
 
-  router.get("/tenants/:tenantId/branding", guard("platform.branding.read"), async (req, res, next) => {
-    try {
-      const ctx = getConsoleContext(req);
-      const tenantId = parseUuidParam(req.params.tenantId, "tenantId");
-      const detail = await getOrganizationDetail({
-        platformPool: deps.platformPool,
-        actorUserId: ctx.principal.userId,
-        tenantId,
-      });
-      res.json(okEnvelope(req.requestId, detail.branding));
-    } catch (err) {
-      next(err);
-    }
-  });
+  router.get(
+    "/tenants/:tenantId/branding",
+    guard("platform.branding.read"),
+    async (req, res, next) => {
+      try {
+        const ctx = getConsoleContext(req);
+        const tenantId = parseUuidParam(req.params.tenantId, "tenantId");
+        const detail = await getOrganizationDetail({
+          platformPool: deps.platformPool,
+          actorUserId: ctx.principal.userId,
+          tenantId,
+        });
+        res.json(okEnvelope(req.requestId, detail.branding));
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
 
-  router.get("/tenants/:tenantId/security-summary", guard("platform.security.read"), async (req, res, next) => {
-    try {
-      const ctx = getConsoleContext(req);
-      const tenantId = parseUuidParam(req.params.tenantId, "tenantId");
-      const detail = await getOrganizationDetail({
-        platformPool: deps.platformPool,
-        actorUserId: ctx.principal.userId,
-        tenantId,
-      });
-      res.json(okEnvelope(req.requestId, detail.securitySummary));
-    } catch (err) {
-      next(err);
-    }
-  });
+  router.get(
+    "/tenants/:tenantId/security-summary",
+    guard("platform.security.read"),
+    async (req, res, next) => {
+      try {
+        const ctx = getConsoleContext(req);
+        const tenantId = parseUuidParam(req.params.tenantId, "tenantId");
+        const detail = await getOrganizationDetail({
+          platformPool: deps.platformPool,
+          actorUserId: ctx.principal.userId,
+          tenantId,
+        });
+        res.json(okEnvelope(req.requestId, detail.securitySummary));
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
 
-  router.get("/tenants/:tenantId/activity", guard("platform.audit.read"), async (req, res, next) => {
-    try {
-      const ctx = getConsoleContext(req);
-      const tenantId = parseUuidParam(req.params.tenantId, "tenantId");
-      const detail = await getOrganizationDetail({
-        platformPool: deps.platformPool,
-        actorUserId: ctx.principal.userId,
-        tenantId,
-      });
-      res.json(okEnvelope(req.requestId, {
-        statusHistory: detail.statusHistory,
-        recentActivity: detail.recentActivity,
-      }));
-    } catch (err) {
-      next(err);
-    }
-  });
+  router.get(
+    "/tenants/:tenantId/activity",
+    guard("platform.audit.read"),
+    async (req, res, next) => {
+      try {
+        const ctx = getConsoleContext(req);
+        const tenantId = parseUuidParam(req.params.tenantId, "tenantId");
+        const detail = await getOrganizationDetail({
+          platformPool: deps.platformPool,
+          actorUserId: ctx.principal.userId,
+          tenantId,
+        });
+        res.json(
+          okEnvelope(req.requestId, {
+            statusHistory: detail.statusHistory,
+            recentActivity: detail.recentActivity,
+          }),
+        );
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
 
   // Client Administrators & Invitations
-  router.get("/client-administrators", guard("platform.tenant_admins.read"), async (req, res, next) => {
-    try {
-      const ctx = getConsoleContext(req);
-      const tenantId = getQueryString(req.query.tenantId);
-      if (tenantId) parseUuidParam(tenantId, "tenantId");
-      const data = await listClientAdministrators({
-        platformPool: deps.platformPool,
-        actorUserId: ctx.principal.userId,
-        tenantId,
-        search: getQueryString(req.query.search),
-        invitationStatus: getQueryString(req.query.invitationStatus),
-        membershipStatus: getQueryString(req.query.membershipStatus),
-        page: getQueryInt(req.query.page),
-        pageSize: getQueryInt(req.query.pageSize),
-      });
-      res.json(okEnvelope(req.requestId, data));
-    } catch (err) {
-      next(err);
-    }
-  });
+  router.get(
+    "/client-administrators",
+    guard("platform.tenant_admins.read"),
+    async (req, res, next) => {
+      try {
+        const ctx = getConsoleContext(req);
+        const tenantId = getQueryString(req.query.tenantId);
+        if (tenantId) parseUuidParam(tenantId, "tenantId");
+        const data = await listClientAdministrators({
+          platformPool: deps.platformPool,
+          actorUserId: ctx.principal.userId,
+          tenantId,
+          search: getQueryString(req.query.search),
+          invitationStatus: getQueryString(req.query.invitationStatus),
+          membershipStatus: getQueryString(req.query.membershipStatus),
+          page: getQueryInt(req.query.page),
+          pageSize: getQueryInt(req.query.pageSize),
+        });
+        res.json(okEnvelope(req.requestId, data));
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
 
   router.post(
     "/tenants/:tenantId/administrators/invite",

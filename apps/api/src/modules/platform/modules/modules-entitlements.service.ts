@@ -113,7 +113,9 @@ export async function listModulesRegistry(params: {
           planName: a.plan_name,
           version: a.version,
         })),
-        dependencies: depsRes.rows.filter((d) => d.module_id === m.id).map((d) => d.depends_on_code),
+        dependencies: depsRes.rows
+          .filter((d) => d.module_id === m.id)
+          .map((d) => d.depends_on_code),
         dependents: depsRes.rows
           .filter((d) => d.depends_on_module_id === m.id)
           .map((d) => d.module_code),
@@ -405,7 +407,11 @@ export async function patchTenantEntitlement(params: {
     );
     const row = existing.rows[0];
     if (!row) {
-      throw new AppError({ statusCode: 404, code: "NOT_FOUND", message: "Entitlement override not found." });
+      throw new AppError({
+        statusCode: 404,
+        code: "NOT_FOUND",
+        message: "Entitlement override not found.",
+      });
     }
     const nextType = params.input.entitlementType ?? row.entitlement_type;
     if (row.is_core && nextType === "DISABLE") {
@@ -449,7 +455,11 @@ export async function patchTenantEntitlement(params: {
       },
     });
 
-    return { entitlementId: params.entitlementId, moduleCode: row.module_code, entitlementType: nextType };
+    return {
+      entitlementId: params.entitlementId,
+      moduleCode: row.module_code,
+      entitlementType: nextType,
+    };
   });
 }
 
@@ -462,7 +472,11 @@ export async function revokeTenantEntitlement(params: {
   requestId: string;
 }) {
   return withUserTransaction(params.platformPool, params.actorUserId, async ({ client }) => {
-    const res = await client.query<{ id: string; module_code: ModuleCode; entitlement_type: string }>(
+    const res = await client.query<{
+      id: string;
+      module_code: ModuleCode;
+      entitlement_type: string;
+    }>(
       `DELETE FROM platform.tenant_entitlements te
        USING platform.modules m
        WHERE te.id = $1 AND te.tenant_id = $2 AND m.id = te.module_id

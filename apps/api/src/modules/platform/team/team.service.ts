@@ -88,7 +88,12 @@ export async function invitePlatformTeamMember(params: {
   input: InvitePlatformStaffInput;
   requestId: string;
   enqueueEmailJob?: EnqueueAuthEmailFn | undefined;
-}): Promise<{ membershipId: string; userId: string; invitationId: string; emailDispatched: boolean }> {
+}): Promise<{
+  membershipId: string;
+  userId: string;
+  invitationId: string;
+  emailDispatched: boolean;
+}> {
   if (params.actorRole !== "PLATFORM_OWNER") {
     throw new AppError({
       statusCode: 403,
@@ -202,42 +207,46 @@ export async function updatePlatformMemberRole(params: {
   }
 
   try {
-    return await withUserTransaction(params.platformPool, params.actorUserId, async ({ client }) => {
-      const res = await client.query<{
-        membership_id: string;
-        user_id: string;
-        previous_role: PlatformRole;
-        new_role: PlatformRole;
-      }>(`SELECT * FROM platform.update_platform_member_role($1, $2, $3)`, [
-        params.membershipId,
-        params.newRole,
-        params.actorUserId,
-      ]);
-      const row = res.rows[0]!;
+    return await withUserTransaction(
+      params.platformPool,
+      params.actorUserId,
+      async ({ client }) => {
+        const res = await client.query<{
+          membership_id: string;
+          user_id: string;
+          previous_role: PlatformRole;
+          new_role: PlatformRole;
+        }>(`SELECT * FROM platform.update_platform_member_role($1, $2, $3)`, [
+          params.membershipId,
+          params.newRole,
+          params.actorUserId,
+        ]);
+        const row = res.rows[0]!;
 
-      await recordAuditEvent(client, {
-        scope: "PLATFORM",
-        actorUserId: params.actorUserId,
-        actorType: "PLATFORM_ADMIN",
-        eventType: "PLATFORM_ROLE_CHANGED",
-        entityType: "platform_membership",
-        entityId: row.membership_id,
-        requestId: params.requestId,
-        outcome: "success",
-        safeMetadata: {
-          targetUserId: row.user_id,
+        await recordAuditEvent(client, {
+          scope: "PLATFORM",
+          actorUserId: params.actorUserId,
+          actorType: "PLATFORM_ADMIN",
+          eventType: "PLATFORM_ROLE_CHANGED",
+          entityType: "platform_membership",
+          entityId: row.membership_id,
+          requestId: params.requestId,
+          outcome: "success",
+          safeMetadata: {
+            targetUserId: row.user_id,
+            previousRole: row.previous_role,
+            newRole: row.new_role,
+            reason: params.reason,
+          },
+        });
+
+        return {
+          membershipId: row.membership_id,
           previousRole: row.previous_role,
           newRole: row.new_role,
-          reason: params.reason,
-        },
-      });
-
-      return {
-        membershipId: row.membership_id,
-        previousRole: row.previous_role,
-        newRole: row.new_role,
-      };
-    });
+        };
+      },
+    );
   } catch (err) {
     rethrowBoundaryAppError(err);
   }
@@ -252,45 +261,49 @@ export async function setPlatformMemberStatus(params: {
   requestId: string;
 }) {
   try {
-    return await withUserTransaction(params.platformPool, params.actorUserId, async ({ client }) => {
-      const res = await client.query<{
-        membership_id: string;
-        user_id: string;
-        previous_status: string;
-        new_status: string;
-      }>(`SELECT * FROM platform.set_platform_member_status($1, $2, $3)`, [
-        params.membershipId,
-        params.nextStatus,
-        params.actorUserId,
-      ]);
-      const row = res.rows[0]!;
+    return await withUserTransaction(
+      params.platformPool,
+      params.actorUserId,
+      async ({ client }) => {
+        const res = await client.query<{
+          membership_id: string;
+          user_id: string;
+          previous_status: string;
+          new_status: string;
+        }>(`SELECT * FROM platform.set_platform_member_status($1, $2, $3)`, [
+          params.membershipId,
+          params.nextStatus,
+          params.actorUserId,
+        ]);
+        const row = res.rows[0]!;
 
-      await recordAuditEvent(client, {
-        scope: "PLATFORM",
-        actorUserId: params.actorUserId,
-        actorType: "PLATFORM_ADMIN",
-        eventType:
-          params.nextStatus === "suspended"
-            ? "PLATFORM_MEMBERSHIP_SUSPENDED"
-            : "PLATFORM_MEMBERSHIP_REACTIVATED",
-        entityType: "platform_membership",
-        entityId: row.membership_id,
-        requestId: params.requestId,
-        outcome: "success",
-        safeMetadata: {
-          targetUserId: row.user_id,
+        await recordAuditEvent(client, {
+          scope: "PLATFORM",
+          actorUserId: params.actorUserId,
+          actorType: "PLATFORM_ADMIN",
+          eventType:
+            params.nextStatus === "suspended"
+              ? "PLATFORM_MEMBERSHIP_SUSPENDED"
+              : "PLATFORM_MEMBERSHIP_REACTIVATED",
+          entityType: "platform_membership",
+          entityId: row.membership_id,
+          requestId: params.requestId,
+          outcome: "success",
+          safeMetadata: {
+            targetUserId: row.user_id,
+            previousStatus: row.previous_status,
+            newStatus: row.new_status,
+            reason: params.reason,
+          },
+        });
+
+        return {
+          membershipId: row.membership_id,
           previousStatus: row.previous_status,
           newStatus: row.new_status,
-          reason: params.reason,
-        },
-      });
-
-      return {
-        membershipId: row.membership_id,
-        previousStatus: row.previous_status,
-        newStatus: row.new_status,
-      };
-    });
+        };
+      },
+    );
   } catch (err) {
     rethrowBoundaryAppError(err);
   }
@@ -308,61 +321,65 @@ export async function resendPlatformStaffInvitation(params: {
   let invId = "";
 
   try {
-    invId = await withUserTransaction(params.platformPool, params.actorUserId, async ({ client }) => {
-      const rawToken = generateOpaqueToken(32);
-      const expiresAt = new Date(
-        Date.now() + params.config.ACCOUNT_INVITATION_TTL_HOURS * 60 * 60 * 1000,
-      );
+    invId = await withUserTransaction(
+      params.platformPool,
+      params.actorUserId,
+      async ({ client }) => {
+        const rawToken = generateOpaqueToken(32);
+        const expiresAt = new Date(
+          Date.now() + params.config.ACCOUNT_INVITATION_TTL_HOURS * 60 * 60 * 1000,
+        );
 
-      const res = await client.query<{
-        invitation_id: string;
-        user_id: string;
-        display_name: string;
-        normalized_email: string;
-        platform_role: string;
-      }>(`SELECT * FROM platform.resend_platform_staff_invitation($1, $2, $3, $4)`, [
-        params.membershipId,
-        params.actorUserId,
-        sha256Hex(rawToken),
-        expiresAt.toISOString(),
-      ]);
-      const row = res.rows[0]!;
+        const res = await client.query<{
+          invitation_id: string;
+          user_id: string;
+          display_name: string;
+          normalized_email: string;
+          platform_role: string;
+        }>(`SELECT * FROM platform.resend_platform_staff_invitation($1, $2, $3, $4)`, [
+          params.membershipId,
+          params.actorUserId,
+          sha256Hex(rawToken),
+          expiresAt.toISOString(),
+        ]);
+        const row = res.rows[0]!;
 
-      const activationUrl = buildTrustedAppUrl({
-        realm: "PLATFORM",
-        config: params.config,
-        pathWithQuery: `/activate-account?token=${encodeURIComponent(rawToken)}`,
-      });
+        const activationUrl = buildTrustedAppUrl({
+          realm: "PLATFORM",
+          config: params.config,
+          pathWithQuery: `/activate-account?token=${encodeURIComponent(rawToken)}`,
+        });
 
-      queuedEmail = await queueAuthEmailNotification({
-        client,
-        config: params.config,
-        realm: "PLATFORM",
-        tenantId: null,
-        templateKey: "PLATFORM_INVITATION",
-        toEmail: row.normalized_email,
-        recipientName: row.display_name,
-        brandName: "Plantivo Console",
-        actionUrl: activationUrl,
-        ttlLabel: `${params.config.ACCOUNT_INVITATION_TTL_HOURS} hours`,
-        detailLine: row.platform_role,
-        requestId: params.requestId,
-      });
+        queuedEmail = await queueAuthEmailNotification({
+          client,
+          config: params.config,
+          realm: "PLATFORM",
+          tenantId: null,
+          templateKey: "PLATFORM_INVITATION",
+          toEmail: row.normalized_email,
+          recipientName: row.display_name,
+          brandName: "Plantivo Console",
+          actionUrl: activationUrl,
+          ttlLabel: `${params.config.ACCOUNT_INVITATION_TTL_HOURS} hours`,
+          detailLine: row.platform_role,
+          requestId: params.requestId,
+        });
 
-      await recordAuditEvent(client, {
-        scope: "PLATFORM",
-        actorUserId: params.actorUserId,
-        actorType: "PLATFORM_ADMIN",
-        eventType: "PLATFORM_STAFF_INVITED",
-        entityType: "platform_membership",
-        entityId: params.membershipId,
-        requestId: params.requestId,
-        outcome: "success",
-        safeMetadata: { resent: true, invitationId: row.invitation_id },
-      });
+        await recordAuditEvent(client, {
+          scope: "PLATFORM",
+          actorUserId: params.actorUserId,
+          actorType: "PLATFORM_ADMIN",
+          eventType: "PLATFORM_STAFF_INVITED",
+          entityType: "platform_membership",
+          entityId: params.membershipId,
+          requestId: params.requestId,
+          outcome: "success",
+          safeMetadata: { resent: true, invitationId: row.invitation_id },
+        });
 
-      return row.invitation_id;
-    });
+        return row.invitation_id;
+      },
+    );
   } catch (err) {
     rethrowBoundaryAppError(err);
   }
@@ -386,25 +403,29 @@ export async function revokePlatformStaffInvitation(params: {
   requestId: string;
 }) {
   try {
-    return await withUserTransaction(params.platformPool, params.actorUserId, async ({ client }) => {
-      const res = await client.query<{ invitation_id: string; user_id: string }>(
-        `SELECT * FROM platform.revoke_platform_staff_invitation($1)`,
-        [params.membershipId],
-      );
-      const row = res.rows[0]!;
-      await recordAuditEvent(client, {
-        scope: "PLATFORM",
-        actorUserId: params.actorUserId,
-        actorType: "PLATFORM_ADMIN",
-        eventType: "TENANT_ADMIN_INVITE_REVOKED",
-        entityType: "platform_invitation",
-        entityId: row.invitation_id,
-        requestId: params.requestId,
-        outcome: "success",
-        safeMetadata: { targetMembershipId: params.membershipId },
-      });
-      return { invitationId: row.invitation_id, revoked: true };
-    });
+    return await withUserTransaction(
+      params.platformPool,
+      params.actorUserId,
+      async ({ client }) => {
+        const res = await client.query<{ invitation_id: string; user_id: string }>(
+          `SELECT * FROM platform.revoke_platform_staff_invitation($1)`,
+          [params.membershipId],
+        );
+        const row = res.rows[0]!;
+        await recordAuditEvent(client, {
+          scope: "PLATFORM",
+          actorUserId: params.actorUserId,
+          actorType: "PLATFORM_ADMIN",
+          eventType: "TENANT_ADMIN_INVITE_REVOKED",
+          entityType: "platform_invitation",
+          entityId: row.invitation_id,
+          requestId: params.requestId,
+          outcome: "success",
+          safeMetadata: { targetMembershipId: params.membershipId },
+        });
+        return { invitationId: row.invitation_id, revoked: true };
+      },
+    );
   } catch (err) {
     rethrowBoundaryAppError(err);
   }

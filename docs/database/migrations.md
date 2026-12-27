@@ -11,6 +11,11 @@
 7. `0006_pgboss_auth_email_queue.sql`: Registers the `send-auth-email` queue inside `pgboss` and refreshes worker/API `pgboss` grants.
 8. `0007_phase2_email_deliveries_grants.sql`: Grants `SELECT, INSERT` and attaches `p_email_deliveries_api_select` RLS policy on `jobs.email_deliveries` for `plantivo_api`.
 9. `0008_phase2_plpgsql_column_qualification.sql`: Applies `#variable_conflict use_column` and explicit table-alias qualification across the 5 PL/pgSQL `RETURNS TABLE` helper functions (`platform_consume_reset_token`, `platform_accept_invitation`, `tenant_consume_reset_token`, `tenant_accept_invitation`, `record_login_failure`).
+10. `0009_phase3_platform_console_schema.sql`: Adds Phase 3 columns on `platform.tenants` (`country`, `primary_contact_email`, `primary_contact_phone`, `suspended_by`, `suspension_reference`, `archived_by`, `archive_reason`, `version`), 9 Phase 3 `platform.*` tables (`tenant_status_history`, `platform_notifications`, `platform_notification_recipients`, `platform_settings`, `platform_setting_history`, `provisioning_operations`, `module_dependencies`, `usage_snapshots`, `platform_exports`), and initializes the `pgboss` `platform-notifications` queue.
+11. `0010_phase3_platform_procedures_rls_grants.sql`: Enables Force-RLS + policies on Phase 3 tables and installs `SECURITY DEFINER` Console boundary procedures guarded by `platform._assert_console_caller()`, plus grants for `plantivo_platform_api`.
+12. `0011_phase3_worker_notification_sweep.sql`: Installs `platform.generate_platform_notifications_sweep()` for `plantivo_worker` automated trial/subscription/quota alert generation.
+13. `0012_phase3_console_invite_email_rls.sql`: Scopes `jobs.email_deliveries` insert/select policies for `plantivo_platform_api` strictly to `TENANT_INVITATION` tenant-admin invites.
+14. `0013_phase3_platform_security_summary.sql`: Installs `platform.get_platform_security_summary()` `SECURITY DEFINER` procedure to report Console security metrics without broad reads on `identity.login_restrictions`.
 
 ## Existing Company-Based Data Migration (`scripts/migration/vats-to-plantivo.mjs`)
 

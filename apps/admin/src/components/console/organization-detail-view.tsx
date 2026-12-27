@@ -145,7 +145,12 @@ export function OrganizationDetailView({ tenantId }: { tenantId: string }) {
       {
         accessorKey: "mfaEnabled",
         header: "MFA",
-        cell: ({ row }) => <StatusBadge status={row.original.mfaEnabled ? "VERIFIED" : "PENDING"} label={row.original.mfaEnabled ? "Enrolled" : "Pending"} />,
+        cell: ({ row }) => (
+          <StatusBadge
+            status={row.original.mfaEnabled ? "VERIFIED" : "PENDING"}
+            label={row.original.mfaEnabled ? "Enrolled" : "Pending"}
+          />
+        ),
       },
       {
         id: "actions",
@@ -195,8 +200,7 @@ export function OrganizationDetailView({ tenantId }: { tenantId: string }) {
                   size="sm"
                   variant="secondary"
                   onClick={async () => {
-                    const nextStatus =
-                      item.membershipStatus === "active" ? "suspended" : "active";
+                    const nextStatus = item.membershipStatus === "active" ? "suspended" : "active";
                     try {
                       await toggleStatusMutation.mutateAsync({
                         tenantId,
@@ -220,7 +224,16 @@ export function OrganizationDetailView({ tenantId }: { tenantId: string }) {
         },
       },
     ],
-    [canInviteAdmin, canResendAdmin, canRevokeAdmin, reauth, resendMutation, revokeMutation, tenantId, toggleStatusMutation],
+    [
+      canInviteAdmin,
+      canResendAdmin,
+      canRevokeAdmin,
+      reauth,
+      resendMutation,
+      revokeMutation,
+      tenantId,
+      toggleStatusMutation,
+    ],
   );
 
   const moduleCols = React.useMemo<ColumnDef<TenantEffectiveModuleItem>[]>(
@@ -241,11 +254,7 @@ export function OrganizationDetailView({ tenantId }: { tenantId: string }) {
         accessorKey: "overrideType",
         header: "Override",
         cell: ({ row }) =>
-          row.original.overrideType ? (
-            <StatusBadge status={row.original.overrideType} />
-          ) : (
-            "None"
-          ),
+          row.original.overrideType ? <StatusBadge status={row.original.overrideType} /> : "None",
       },
       {
         accessorKey: "effectiveAllowed",
@@ -366,7 +375,8 @@ export function OrganizationDetailView({ tenantId }: { tenantId: string }) {
       {
         accessorKey: "isPrimary",
         header: "Primary",
-        cell: ({ row }) => (row.original.isPrimary ? <StatusBadge status="ACTIVE" label="Primary" /> : "No"),
+        cell: ({ row }) =>
+          row.original.isPrimary ? <StatusBadge status="ACTIVE" label="Primary" /> : "No",
       },
       {
         id: "actions",
@@ -432,7 +442,10 @@ export function OrganizationDetailView({ tenantId }: { tenantId: string }) {
     return (
       <ErrorState
         title="Unable to Load Organization Detail"
-        message={formatApiErrorMessage(detailQuery.error, "Organization record could not be loaded.")}
+        message={formatApiErrorMessage(
+          detailQuery.error,
+          "Organization record could not be loaded.",
+        )}
         onRetry={() => void detailQuery.refetch()}
       />
     );
@@ -498,7 +511,12 @@ export function OrganizationDetailView({ tenantId }: { tenantId: string }) {
         }
         actions={
           <>
-            <Button type="button" variant="secondary" size="sm" onClick={() => void detailQuery.refetch()}>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => void detailQuery.refetch()}
+            >
               <RefreshCw className="size-3.5" />
               Refresh
             </Button>
@@ -566,7 +584,8 @@ export function OrganizationDetailView({ tenantId }: { tenantId: string }) {
 
       {org.status === "SUSPENDED" ? (
         <Alert variant="danger">
-          Workspace is currently SUSPENDED ({org.suspensionReason ?? "No reason recorded"}). All tenant business logins are blocked while customer records remain safely preserved.
+          Workspace is currently SUSPENDED ({org.suspensionReason ?? "No reason recorded"}). All
+          tenant business logins are blocked while customer records remain safely preserved.
         </Alert>
       ) : null}
 
@@ -586,10 +605,29 @@ export function OrganizationDetailView({ tenantId }: { tenantId: string }) {
 
         <TabsContent value="overview" className="space-y-4">
           <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard label="Legal Companies" value={org.companyCount} icon={<Building2 className="size-4" />} />
-            <StatCard label="Manufacturing Plants" value={org.plantCount} icon={<Building2 className="size-4" />} />
-            <StatCard label="Active Memberships" value={org.activeMemberships} icon={<Users className="size-4" />} />
-            <StatCard label="Storage Consumed" value={formatBytes(org.storageUsedBytes)} description={org.storageLimitBytes ? `of ${formatBytes(org.storageLimitBytes)}` : "Unlimited"} icon={<CreditCard className="size-4" />} />
+            <StatCard
+              label="Legal Companies"
+              value={org.companyCount}
+              icon={<Building2 className="size-4" />}
+            />
+            <StatCard
+              label="Manufacturing Plants"
+              value={org.plantCount}
+              icon={<Building2 className="size-4" />}
+            />
+            <StatCard
+              label="Active Memberships"
+              value={org.activeMemberships}
+              icon={<Users className="size-4" />}
+            />
+            <StatCard
+              label="Storage Consumed"
+              value={formatBytes(org.storageUsedBytes)}
+              description={
+                org.storageLimitBytes ? `of ${formatBytes(org.storageLimitBytes)}` : "Unlimited"
+              }
+              icon={<CreditCard className="size-4" />}
+            />
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
@@ -598,11 +636,28 @@ export function OrganizationDetailView({ tenantId }: { tenantId: string }) {
                 <CardTitle>Organization Profile & Contacts</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2 text-xs">
-                <p><span className="text-[var(--plantivo-text-secondary)]">Legal Name:</span> {org.legalName ?? "Not specified"}</p>
-                <p><span className="text-[var(--plantivo-text-secondary)]">Primary Domain:</span> <span className="font-mono">{org.primaryDomain ?? "None"}</span></p>
-                <p><span className="text-[var(--plantivo-text-secondary)]">Timezone / Currency / Locale:</span> {org.defaultTimezone} · {org.defaultCurrency} · {org.defaultLanguage}</p>
-                <p><span className="text-[var(--plantivo-text-secondary)]">Contact Email:</span> {org.primaryContactEmail ?? "—"}</p>
-                <p><span className="text-[var(--plantivo-text-secondary)]">Contact Phone:</span> {org.primaryContactPhone ?? "—"}</p>
+                <p>
+                  <span className="text-[var(--plantivo-text-secondary)]">Legal Name:</span>{" "}
+                  {org.legalName ?? "Not specified"}
+                </p>
+                <p>
+                  <span className="text-[var(--plantivo-text-secondary)]">Primary Domain:</span>{" "}
+                  <span className="font-mono">{org.primaryDomain ?? "None"}</span>
+                </p>
+                <p>
+                  <span className="text-[var(--plantivo-text-secondary)]">
+                    Timezone / Currency / Locale:
+                  </span>{" "}
+                  {org.defaultTimezone} · {org.defaultCurrency} · {org.defaultLanguage}
+                </p>
+                <p>
+                  <span className="text-[var(--plantivo-text-secondary)]">Contact Email:</span>{" "}
+                  {org.primaryContactEmail ?? "—"}
+                </p>
+                <p>
+                  <span className="text-[var(--plantivo-text-secondary)]">Contact Phone:</span>{" "}
+                  {org.primaryContactPhone ?? "—"}
+                </p>
               </CardContent>
             </Card>
             <Card>
@@ -630,14 +685,22 @@ export function OrganizationDetailView({ tenantId }: { tenantId: string }) {
             <CardHeader>
               <CardTitle>Company Structural Metadata</CardTitle>
               <CardDescription>
-                Read-only structural summary via restricted database metadata procedure. Operational ERP business documents remain isolated.
+                Read-only structural summary via restricted database metadata procedure. Operational
+                ERP business documents remain isolated.
               </CardDescription>
             </CardHeader>
             <CardContent className="p-0">
               <DataTable
                 data={detail.companies}
                 columns={companyCols}
-                emptyContent={<div className="p-6"><EmptyState title="No companies" description="No companies recorded under this tenant." /></div>}
+                emptyContent={
+                  <div className="p-6">
+                    <EmptyState
+                      title="No companies"
+                      description="No companies recorded under this tenant."
+                    />
+                  </div>
+                }
               />
             </CardContent>
           </Card>
@@ -648,10 +711,17 @@ export function OrganizationDetailView({ tenantId }: { tenantId: string }) {
             <CardHeader className="flex-row items-center justify-between space-y-0">
               <div>
                 <CardTitle>Tenant Administrators</CardTitle>
-                <CardDescription>Manage client owner/admin onboarding invitations and membership lifecycle.</CardDescription>
+                <CardDescription>
+                  Manage client owner/admin onboarding invitations and membership lifecycle.
+                </CardDescription>
               </div>
               {canInviteAdmin ? (
-                <Button type="button" size="sm" onClick={() => setInviteOpen(true)} data-testid="org-invite-admin-btn">
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => setInviteOpen(true)}
+                  data-testid="org-invite-admin-btn"
+                >
                   <UserPlus className="size-3.5" />
                   Invite Administrator
                 </Button>
@@ -661,7 +731,14 @@ export function OrganizationDetailView({ tenantId }: { tenantId: string }) {
               <DataTable
                 data={detail.administrators}
                 columns={adminCols}
-                emptyContent={<div className="p-6"><EmptyState title="Restricted or empty" description="No client administrator accounts visible for your role." /></div>}
+                emptyContent={
+                  <div className="p-6">
+                    <EmptyState
+                      title="Restricted or empty"
+                      description="No client administrator accounts visible for your role."
+                    />
+                  </div>
+                }
               />
             </CardContent>
           </Card>
@@ -672,10 +749,17 @@ export function OrganizationDetailView({ tenantId }: { tenantId: string }) {
             <CardHeader className="flex-row items-center justify-between space-y-0">
               <div>
                 <CardTitle>Subscription Assignment</CardTitle>
-                <CardDescription>Versioned subscription status and entitlement period dates.</CardDescription>
+                <CardDescription>
+                  Versioned subscription status and entitlement period dates.
+                </CardDescription>
               </div>
               {canAssignSub ? (
-                <Button type="button" size="sm" onClick={() => setAssignSubOpen(true)} data-testid="org-assign-plan-btn">
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => setAssignSubOpen(true)}
+                  data-testid="org-assign-plan-btn"
+                >
                   Change Plan Version
                 </Button>
               ) : null}
@@ -683,15 +767,27 @@ export function OrganizationDetailView({ tenantId }: { tenantId: string }) {
             <CardContent className="space-y-2 text-xs">
               {detail.subscription ? (
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <p>Plan: <strong>{detail.subscription.planName}</strong> (v{detail.subscription.planVersion})</p>
-                  <p>Status: <StatusBadge status={detail.subscription.subscriptionStatus} /></p>
+                  <p>
+                    Plan: <strong>{detail.subscription.planName}</strong> (v
+                    {detail.subscription.planVersion})
+                  </p>
+                  <p>
+                    Status: <StatusBadge status={detail.subscription.subscriptionStatus} />
+                  </p>
                   <p>Billing Cycle: {detail.subscription.billingCycle}</p>
-                  <p>Current Period End: {formatDisplayDate(detail.subscription.currentPeriodEnd)}</p>
+                  <p>
+                    Current Period End: {formatDisplayDate(detail.subscription.currentPeriodEnd)}
+                  </p>
                   <p>Trial Ends: {formatDisplayDate(detail.subscription.trialEndsAt)}</p>
-                  <p>Grace Period Ends: {formatDisplayDate(detail.subscription.gracePeriodEndsAt)}</p>
+                  <p>
+                    Grace Period Ends: {formatDisplayDate(detail.subscription.gracePeriodEndsAt)}
+                  </p>
                 </div>
               ) : (
-                <EmptyState title="No subscription assigned" description="Assign an active plan version to enable customer modules." />
+                <EmptyState
+                  title="No subscription assigned"
+                  description="Assign an active plan version to enable customer modules."
+                />
               )}
             </CardContent>
           </Card>
@@ -701,7 +797,10 @@ export function OrganizationDetailView({ tenantId }: { tenantId: string }) {
           <Card>
             <CardHeader>
               <CardTitle>Effective Module Licensing</CardTitle>
-              <CardDescription>CORE cannot be disabled; add-on overrides enforce dependency checks before activation.</CardDescription>
+              <CardDescription>
+                CORE cannot be disabled; add-on overrides enforce dependency checks before
+                activation.
+              </CardDescription>
             </CardHeader>
             <CardContent className="p-0">
               <DataTable data={detail.modules} columns={moduleCols} stickyHeader />
@@ -713,7 +812,10 @@ export function OrganizationDetailView({ tenantId }: { tenantId: string }) {
           <Card>
             <CardHeader>
               <CardTitle>Usage & Resource Quotas</CardTitle>
-              <CardDescription>Custom tenant overrides or plan defaults; modifying limits preserves existing tenant records.</CardDescription>
+              <CardDescription>
+                Custom tenant overrides or plan defaults; modifying limits preserves existing tenant
+                records.
+              </CardDescription>
             </CardHeader>
             <CardContent className="p-0">
               <DataTable data={detail.usage} columns={usageCols} />
@@ -726,7 +828,9 @@ export function OrganizationDetailView({ tenantId }: { tenantId: string }) {
             <CardHeader className="flex-row items-center justify-between space-y-0">
               <div>
                 <CardTitle>Workspace Domains</CardTitle>
-                <CardDescription>Verified subdomains and pending custom hostname registrations.</CardDescription>
+                <CardDescription>
+                  Verified subdomains and pending custom hostname registrations.
+                </CardDescription>
               </div>
               {canManageDomains ? (
                 <Button type="button" size="sm" onClick={() => setDomainOpen(true)}>
@@ -746,7 +850,10 @@ export function OrganizationDetailView({ tenantId }: { tenantId: string }) {
           <Card>
             <CardHeader>
               <CardTitle>White-Label Branding Preview (Read-Only)</CardTitle>
-              <CardDescription>Sanitized tenant visual identity configuration fallback-protected against arbitrary scripts.</CardDescription>
+              <CardDescription>
+                Sanitized tenant visual identity configuration fallback-protected against arbitrary
+                scripts.
+              </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center">
               <OrganizationLogo
@@ -759,9 +866,15 @@ export function OrganizationDetailView({ tenantId }: { tenantId: string }) {
                 <p className="text-sm font-semibold">{detail.branding.displayName}</p>
                 <p>{detail.branding.tagline}</p>
                 <div className="flex flex-wrap gap-3 pt-1">
-                  <span>Primary: <code>{detail.branding.primaryColor}</code></span>
-                  <span>Secondary: <code>{detail.branding.secondaryColor}</code></span>
-                  <span>Accent: <code>{detail.branding.accentColor}</code></span>
+                  <span>
+                    Primary: <code>{detail.branding.primaryColor}</code>
+                  </span>
+                  <span>
+                    Secondary: <code>{detail.branding.secondaryColor}</code>
+                  </span>
+                  <span>
+                    Accent: <code>{detail.branding.accentColor}</code>
+                  </span>
                 </div>
                 <p className="text-[var(--plantivo-text-secondary)]">
                   Support Email: {detail.branding.supportEmail ?? "Platform fallback"}
@@ -773,10 +886,26 @@ export function OrganizationDetailView({ tenantId }: { tenantId: string }) {
 
         <TabsContent value="security" className="space-y-4">
           <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard label="Active ERP Sessions" value={detail.securitySummary.activeSessionsCount} icon={<ShieldCheck className="size-4" />} />
-            <StatCard label="Admin MFA Enrolled" value={`${detail.securitySummary.mfaEnabledAdminsCount} / ${detail.securitySummary.totalAdminsCount}`} icon={<ShieldCheck className="size-4" />} />
-            <StatCard label="Failed Logins (24h)" value={detail.securitySummary.failedLoginsLast24h} icon={<ShieldCheck className="size-4" />} />
-            <StatCard label="Pending Invites" value={detail.securitySummary.pendingInvitationsCount} icon={<Users className="size-4" />} />
+            <StatCard
+              label="Active ERP Sessions"
+              value={detail.securitySummary.activeSessionsCount}
+              icon={<ShieldCheck className="size-4" />}
+            />
+            <StatCard
+              label="Admin MFA Enrolled"
+              value={`${detail.securitySummary.mfaEnabledAdminsCount} / ${detail.securitySummary.totalAdminsCount}`}
+              icon={<ShieldCheck className="size-4" />}
+            />
+            <StatCard
+              label="Failed Logins (24h)"
+              value={detail.securitySummary.failedLoginsLast24h}
+              icon={<ShieldCheck className="size-4" />}
+            />
+            <StatCard
+              label="Pending Invites"
+              value={detail.securitySummary.pendingInvitationsCount}
+              icon={<Users className="size-4" />}
+            />
           </div>
           <Card>
             <CardHeader>
@@ -837,7 +966,9 @@ export function OrganizationDetailView({ tenantId }: { tenantId: string }) {
               ? "Confirm Archival"
               : "Confirm Reactivation"
         }
-        confirmVariant={lifecycleModal === "suspend" || lifecycleModal === "archive" ? "danger" : "primary"}
+        confirmVariant={
+          lifecycleModal === "suspend" || lifecycleModal === "archive" ? "danger" : "primary"
+        }
         expectedText={
           lifecycleModal === "suspend" || lifecycleModal === "archive" ? org.displayName : undefined
         }

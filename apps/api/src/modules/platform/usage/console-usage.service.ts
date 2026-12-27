@@ -1,8 +1,4 @@
-import type {
-  UsageOverviewItem,
-  UsageResourceType,
-  UsageUnit,
-} from "@plantivo/contracts";
+import type { UsageOverviewItem, UsageResourceType, UsageUnit } from "@plantivo/contracts";
 import { recordAuditEvent, withUserTransaction } from "@plantivo/database";
 import type { updateUsageLimitSchema, z } from "@plantivo/validation";
 import type { Pool } from "pg";
@@ -70,7 +66,9 @@ export async function listPlatformUsage(params: {
         unit: UsageUnit;
         limit_value: string | null;
         is_unlimited: boolean;
-      }>(`SELECT tenant_id, plan_version_id, resource_type, unit, limit_value::text, is_unlimited FROM platform.usage_limits`),
+      }>(
+        `SELECT tenant_id, plan_version_id, resource_type, unit, limit_value::text, is_unlimited FROM platform.usage_limits`,
+      ),
       client.query<{
         tenant_id: string;
         resource_type: UsageResourceType;
@@ -108,7 +106,8 @@ export async function listPlatformUsage(params: {
         );
         const chosen = tenantLimit ?? planLimit;
         const isUnlimited = chosen ? chosen.is_unlimited : true;
-        const limitValue = chosen && !chosen.is_unlimited ? Number(chosen.limit_value ?? "0") : null;
+        const limitValue =
+          chosen && !chosen.is_unlimited ? Number(chosen.limit_value ?? "0") : null;
         const source: UsageOverviewItem["source"] = tenantLimit
           ? isUnlimited
             ? "UNLIMITED"
@@ -185,7 +184,10 @@ export async function updateTenantUsageLimit(params: {
   input: UpdateUsageLimitInput;
   requestId: string;
 }): Promise<UsageOverviewItem> {
-  if (!params.input.isUnlimited && (params.input.limitValue === null || params.input.limitValue < 0)) {
+  if (
+    !params.input.isUnlimited &&
+    (params.input.limitValue === null || params.input.limitValue < 0)
+  ) {
     throw new AppError({
       statusCode: 400,
       code: "VALIDATION_ERROR",
@@ -252,7 +254,11 @@ export async function updateTenantUsageLimit(params: {
       outcome: "success",
       safeMetadata: {
         resourceType: params.resourceType,
-        previousLimit: prev ? (prev.is_unlimited ? "UNLIMITED" : Number(prev.limit_value)) : "PLAN_DEFAULT",
+        previousLimit: prev
+          ? prev.is_unlimited
+            ? "UNLIMITED"
+            : Number(prev.limit_value)
+          : "PLAN_DEFAULT",
         newLimit: params.input.isUnlimited ? "UNLIMITED" : effectiveLimitValue,
         reason: params.input.reason,
         preservesExistingRecords: true,

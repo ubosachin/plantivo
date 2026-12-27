@@ -321,26 +321,31 @@ export async function revokeTenantAdminInvitation(params: {
   requestId: string;
 }): Promise<{ invitationId: string; revoked: true }> {
   try {
-    return await withUserTransaction(params.platformPool, params.actorUserId, async ({ client }) => {
-      const res = await client.query<{ invitation_id: string; tenant_id: string; user_id: string }>(
-        `SELECT * FROM platform.revoke_tenant_admin_invitation($1)`,
-        [params.invitationId],
-      );
-      const row = res.rows[0]!;
-      await recordAuditEvent(client, {
-        scope: "PLATFORM",
-        tenantId: row.tenant_id,
-        actorUserId: params.actorUserId,
-        actorType: "PLATFORM_ADMIN",
-        eventType: "TENANT_ADMIN_INVITE_REVOKED",
-        entityType: "invitation",
-        entityId: row.invitation_id,
-        requestId: params.requestId,
-        outcome: "success",
-        safeMetadata: { targetUserId: row.user_id },
-      });
-      return { invitationId: row.invitation_id, revoked: true };
-    });
+    return await withUserTransaction(
+      params.platformPool,
+      params.actorUserId,
+      async ({ client }) => {
+        const res = await client.query<{
+          invitation_id: string;
+          tenant_id: string;
+          user_id: string;
+        }>(`SELECT * FROM platform.revoke_tenant_admin_invitation($1)`, [params.invitationId]);
+        const row = res.rows[0]!;
+        await recordAuditEvent(client, {
+          scope: "PLATFORM",
+          tenantId: row.tenant_id,
+          actorUserId: params.actorUserId,
+          actorType: "PLATFORM_ADMIN",
+          eventType: "TENANT_ADMIN_INVITE_REVOKED",
+          entityType: "invitation",
+          entityId: row.invitation_id,
+          requestId: params.requestId,
+          outcome: "success",
+          safeMetadata: { targetUserId: row.user_id },
+        });
+        return { invitationId: row.invitation_id, revoked: true };
+      },
+    );
   } catch (err) {
     rethrowBoundaryAppError(err);
   }
@@ -356,43 +361,49 @@ export async function setTenantAdminMembershipStatus(params: {
   requestId: string;
 }): Promise<{ tenantMembershipId: string; previousStatus: string; newStatus: string }> {
   try {
-    return await withUserTransaction(params.platformPool, params.actorUserId, async ({ client }) => {
-      const res = await client.query<{
-        tenant_membership_id: string;
-        previous_status: string;
-        new_status: string;
-      }>(`SELECT * FROM platform.set_tenant_admin_membership_status($1, $2, $3)`, [
-        params.tenantId,
-        params.userId,
-        params.nextStatus,
-      ]);
-      const row = res.rows[0]!;
+    return await withUserTransaction(
+      params.platformPool,
+      params.actorUserId,
+      async ({ client }) => {
+        const res = await client.query<{
+          tenant_membership_id: string;
+          previous_status: string;
+          new_status: string;
+        }>(`SELECT * FROM platform.set_tenant_admin_membership_status($1, $2, $3)`, [
+          params.tenantId,
+          params.userId,
+          params.nextStatus,
+        ]);
+        const row = res.rows[0]!;
 
-      await recordAuditEvent(client, {
-        scope: "PLATFORM",
-        tenantId: params.tenantId,
-        actorUserId: params.actorUserId,
-        actorType: "PLATFORM_ADMIN",
-        eventType:
-          params.nextStatus === "suspended" ? "TENANT_ADMIN_SUSPENDED" : "TENANT_ADMIN_REACTIVATED",
-        entityType: "tenant_membership",
-        entityId: row.tenant_membership_id,
-        requestId: params.requestId,
-        outcome: "success",
-        safeMetadata: {
-          targetUserId: params.userId,
+        await recordAuditEvent(client, {
+          scope: "PLATFORM",
+          tenantId: params.tenantId,
+          actorUserId: params.actorUserId,
+          actorType: "PLATFORM_ADMIN",
+          eventType:
+            params.nextStatus === "suspended"
+              ? "TENANT_ADMIN_SUSPENDED"
+              : "TENANT_ADMIN_REACTIVATED",
+          entityType: "tenant_membership",
+          entityId: row.tenant_membership_id,
+          requestId: params.requestId,
+          outcome: "success",
+          safeMetadata: {
+            targetUserId: params.userId,
+            previousStatus: row.previous_status,
+            newStatus: row.new_status,
+            reason: params.reason,
+          },
+        });
+
+        return {
+          tenantMembershipId: row.tenant_membership_id,
           previousStatus: row.previous_status,
           newStatus: row.new_status,
-          reason: params.reason,
-        },
-      });
-
-      return {
-        tenantMembershipId: row.tenant_membership_id,
-        previousStatus: row.previous_status,
-        newStatus: row.new_status,
-      };
-    });
+        };
+      },
+    );
   } catch (err) {
     rethrowBoundaryAppError(err);
   }

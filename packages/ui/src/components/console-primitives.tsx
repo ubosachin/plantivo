@@ -22,12 +22,7 @@ import { Button } from "./button.js";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./card.js";
 import { Input } from "./input.js";
 import { Label } from "./label.js";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "./overlays.js";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./overlays.js";
 
 export function formatBytes(bytes: number | null | undefined): string {
   if (bytes === null || bytes === undefined || !Number.isFinite(bytes)) return "Unavailable";
@@ -195,9 +190,7 @@ export function StatCard({
     >
       <CardContent className="flex flex-col gap-2 py-4">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-medium text-[var(--plantivo-text-secondary)]">
-            {label}
-          </span>
+          <span className="text-xs font-medium text-[var(--plantivo-text-secondary)]">{label}</span>
           {icon ? (
             <span className="flex size-7 items-center justify-center rounded-md bg-[var(--plantivo-surface-elevated,theme(colors.slate.100))] text-[var(--plantivo-text-secondary)]">
               {icon}
@@ -499,7 +492,9 @@ export function FilterBar({
   );
 }
 
-export function DateRangePicker<TPreset extends string = "today" | "7d" | "30d" | "90d" | "fy" | "custom">({
+export function DateRangePicker<
+  TPreset extends string = "today" | "7d" | "30d" | "90d" | "fy" | "custom",
+>({
   preset,
   from,
   to,

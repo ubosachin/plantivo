@@ -14,7 +14,10 @@ import { withUserTransaction } from "@plantivo/database";
 import type { Pool } from "pg";
 
 import { listClientAdministrators } from "../administrators/administrators.service.js";
-import { getConfiguredWarningThreshold, resolveDateRangeWindow } from "../console/console-helpers.js";
+import {
+  getConfiguredWarningThreshold,
+  resolveDateRangeWindow,
+} from "../console/console-helpers.js";
 import { listModulesRegistry } from "../modules/modules-entitlements.service.js";
 import { listBackgroundJobs } from "../monitoring/monitoring.service.js";
 import { listPlatformNotifications } from "../notifications/notifications.service.js";
@@ -125,7 +128,13 @@ export async function getDashboardSummary(params: {
       listOrganizations({
         platformPool: params.platformPool,
         actorUserId: params.actorUserId,
-        query: { page: 1, pageSize: 6, sortBy: "created_at", sortDir: "desc", usageThreshold: "all" },
+        query: {
+          page: 1,
+          pageSize: 6,
+          sortBy: "created_at",
+          sortDir: "desc",
+          usageThreshold: "all",
+        },
       }),
       listSubscriptions({
         platformPool: params.platformPool,
@@ -163,7 +172,9 @@ export async function getDashboardSummary(params: {
   const approachingUsageLimits = usageItems
     .filter(
       (u) =>
-        u.status === "APPROACHING_LIMIT" || u.status === "LIMIT_REACHED" || u.status === "OVER_LIMIT",
+        u.status === "APPROACHING_LIMIT" ||
+        u.status === "LIMIT_REACHED" ||
+        u.status === "OVER_LIMIT",
     )
     .slice(0, 8);
 
@@ -385,7 +396,8 @@ export async function getDashboardModuleAdoption(params: {
          GROUP BY m.module_code`,
       );
       const map = new Map<ModuleCode, { e: number; d: number }>();
-      for (const r of res.rows) map.set(r.module_code, { e: Number(r.enables), d: Number(r.disables) });
+      for (const r of res.rows)
+        map.set(r.module_code, { e: Number(r.enables), d: Number(r.disables) });
       return map;
     },
   );

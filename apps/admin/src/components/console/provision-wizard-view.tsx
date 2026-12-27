@@ -20,10 +20,7 @@ import { useRouter } from "next/navigation";
 import * as React from "react";
 
 import { getPlatformApiClient } from "../../hooks/use-platform-auth";
-import {
-  usePlansCatalog,
-  useProvisionTenant,
-} from "../../hooks/use-platform-console";
+import { usePlansCatalog, useProvisionTenant } from "../../hooks/use-platform-console";
 import { PermissionGuard } from "../layout/permission-guard";
 import { useReauthDialog } from "../layout/reauth-context";
 
@@ -155,9 +152,7 @@ export function ProvisionWizardView() {
       planVersionId: effectivePlanVersionId,
       subscriptionStatus,
       billingCycle,
-      ...(subscriptionStatus === "TRIALING"
-        ? { trialEndsAt: endIso }
-        : {}),
+      ...(subscriptionStatus === "TRIALING" ? { trialEndsAt: endIso } : {}),
       periodEnd: endIso,
       initialAdminName: initialAdminName.trim(),
       initialAdminEmail: initialAdminEmail.trim(),
@@ -189,7 +184,12 @@ export function ProvisionWizardView() {
           description="Create a tenant organization, legal company, workspace subdomain, versioned subscription, and client administrator activation invite in one atomic transaction."
           testId="provision-wizard-heading"
           actions={
-            <Button type="button" variant="secondary" size="sm" onClick={() => router.push("/organizations")}>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => router.push("/organizations")}
+            >
               <ArrowLeft className="size-3.5" />
               Back to Directory
             </Button>
@@ -231,7 +231,8 @@ export function ProvisionWizardView() {
               Step {stepIdx + 1}: {STEPS[stepIdx]}
             </CardTitle>
             <CardDescription>
-              Zero hardcoded customer data; tenant administrator activates via email invitation without preset console passwords.
+              Zero hardcoded customer data; tenant administrator activates via email invitation
+              without preset console passwords.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -267,7 +268,9 @@ export function ProvisionWizardView() {
                     data-testid="prov-tenant-code"
                   />
                   {availability && !availability.tenantCodeAvailable ? (
-                    <p className="text-[11px] text-[var(--plantivo-danger)]">Tenant code is already registered.</p>
+                    <p className="text-[11px] text-[var(--plantivo-danger)]">
+                      Tenant code is already registered.
+                    </p>
                   ) : null}
                 </div>
                 <div className="space-y-1.5">
@@ -281,7 +284,9 @@ export function ProvisionWizardView() {
                     data-testid="prov-slug"
                   />
                   {availability && !availability.slugAvailable ? (
-                    <p className="text-[11px] text-[var(--plantivo-danger)]">Slug is reserved or unavailable.</p>
+                    <p className="text-[11px] text-[var(--plantivo-danger)]">
+                      Slug is reserved or unavailable.
+                    </p>
                   ) : null}
                 </div>
                 <div className="space-y-1.5">
@@ -296,7 +301,9 @@ export function ProvisionWizardView() {
                     <option value="Pre-Engineered Buildings">Pre-Engineered Buildings</option>
                     <option value="Manufacturing">Manufacturing</option>
                     <option value="Industrial Construction">Industrial Construction</option>
-                    <option value="Sandwich Panel Manufacturing">Sandwich Panel Manufacturing</option>
+                    <option value="Sandwich Panel Manufacturing">
+                      Sandwich Panel Manufacturing
+                    </option>
                     <option value="Modular Construction">Modular Construction</option>
                     <option value="Trading">Trading</option>
                     <option value="Warehousing">Warehousing</option>
@@ -530,7 +537,9 @@ export function ProvisionWizardView() {
             {stepIdx === 3 ? (
               <div className="space-y-4">
                 <Alert variant="info">
-                  For security isolation, Plantivo never asks platform staff to create client passwords. The initial administrator completes password creation and mandatory MFA enrollment via signed invitation link.
+                  For security isolation, Plantivo never asks platform staff to create client
+                  passwords. The initial administrator completes password creation and mandatory MFA
+                  enrollment via signed invitation link.
                 </Alert>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
@@ -591,52 +600,89 @@ export function ProvisionWizardView() {
                   <div className="space-y-1.5 rounded-md border border-[var(--plantivo-border)] p-3.5">
                     <div className="flex items-center justify-between">
                       <span className="font-semibold">Organization Identity</span>
-                      <button type="button" onClick={() => setStepIdx(0)} className="text-[var(--plantivo-accent)] hover:underline">
+                      <button
+                        type="button"
+                        onClick={() => setStepIdx(0)}
+                        className="text-[var(--plantivo-accent)] hover:underline"
+                      >
                         Edit
                       </button>
                     </div>
-                    <p>Name: <strong>{displayName}</strong> ({tenantCode})</p>
-                    <p>Slug: <span className="font-mono">{slug}</span> · Industry: {industry}</p>
+                    <p>
+                      Name: <strong>{displayName}</strong> ({tenantCode})
+                    </p>
+                    <p>
+                      Slug: <span className="font-mono">{slug}</span> · Industry: {industry}
+                    </p>
                     <p>Contact: {primaryContactEmail}</p>
                   </div>
                   <div className="space-y-1.5 rounded-md border border-[var(--plantivo-border)] p-3.5">
                     <div className="flex items-center justify-between">
                       <span className="font-semibold">Workspace & Company</span>
-                      <button type="button" onClick={() => setStepIdx(1)} className="text-[var(--plantivo-accent)] hover:underline">
+                      <button
+                        type="button"
+                        onClick={() => setStepIdx(1)}
+                        className="text-[var(--plantivo-accent)] hover:underline"
+                      >
                         Edit
                       </button>
                     </div>
-                    <p>Subdomain slug: <span className="font-mono">{subdomainSlug}</span></p>
-                    <p>Initial Company: {initialCompanyName} ({initialCompanyCode})</p>
-                    <p>Status: <StatusBadge status={organizationStatus} /></p>
+                    <p>
+                      Subdomain slug: <span className="font-mono">{subdomainSlug}</span>
+                    </p>
+                    <p>
+                      Initial Company: {initialCompanyName} ({initialCompanyCode})
+                    </p>
+                    <p>
+                      Status: <StatusBadge status={organizationStatus} />
+                    </p>
                   </div>
                   <div className="space-y-1.5 rounded-md border border-[var(--plantivo-border)] p-3.5">
                     <div className="flex items-center justify-between">
                       <span className="font-semibold">Subscription & Licensing</span>
-                      <button type="button" onClick={() => setStepIdx(2)} className="text-[var(--plantivo-accent)] hover:underline">
+                      <button
+                        type="button"
+                        onClick={() => setStepIdx(2)}
+                        className="text-[var(--plantivo-accent)] hover:underline"
+                      >
                         Edit
                       </button>
                     </div>
-                    <p>Plan: {selectedPlanVersion?.plan.name ?? "Selected Plan"} (v{selectedPlanVersion?.version.version ?? 1})</p>
-                    <p>Status: <StatusBadge status={subscriptionStatus} /> · {billingCycle}</p>
+                    <p>
+                      Plan: {selectedPlanVersion?.plan.name ?? "Selected Plan"} (v
+                      {selectedPlanVersion?.version.version ?? 1})
+                    </p>
+                    <p>
+                      Status: <StatusBadge status={subscriptionStatus} /> · {billingCycle}
+                    </p>
                     <p>Period End: {periodEndDate}</p>
                   </div>
                   <div className="space-y-1.5 rounded-md border border-[var(--plantivo-border)] p-3.5">
                     <div className="flex items-center justify-between">
                       <span className="font-semibold">Initial Client Administrator</span>
-                      <button type="button" onClick={() => setStepIdx(3)} className="text-[var(--plantivo-accent)] hover:underline">
+                      <button
+                        type="button"
+                        onClick={() => setStepIdx(3)}
+                        className="text-[var(--plantivo-accent)] hover:underline"
+                      >
                         Edit
                       </button>
                     </div>
-                    <p>{initialAdminName} ({initialAdminEmail})</p>
-                    <p>Employee ID: {initialAdminEmployeeCode} · Role: {initialAdminRole}</p>
+                    <p>
+                      {initialAdminName} ({initialAdminEmail})
+                    </p>
+                    <p>
+                      Employee ID: {initialAdminEmployeeCode} · Role: {initialAdminRole}
+                    </p>
                     <p>Email Dispatch: {sendInvitation ? "Automatic after commit" : "Deferred"}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 rounded-md border border-[var(--plantivo-warning)]/30 bg-[var(--plantivo-warning)]/10 px-3 py-2 text-[11px]">
                   <ShieldAlert className="size-4 shrink-0 text-[var(--plantivo-warning)]" />
                   <span>
-                    Idempotency key <code className="font-mono">{idempotencyKey}</code> protects against duplicate workspace creation. Recent password reauthentication may be requested.
+                    Idempotency key <code className="font-mono">{idempotencyKey}</code> protects
+                    against duplicate workspace creation. Recent password reauthentication may be
+                    requested.
                   </span>
                 </div>
               </div>

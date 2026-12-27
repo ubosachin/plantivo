@@ -1,8 +1,5 @@
 import type { ServerConfig } from "@plantivo/config/server";
-import type {
-  PlatformBackgroundJobItem,
-  PlatformSystemHealthResponse,
-} from "@plantivo/contracts";
+import type { PlatformBackgroundJobItem, PlatformSystemHealthResponse } from "@plantivo/contracts";
 import { recordAuditEvent, withUserTransaction } from "@plantivo/database";
 import type { Pool } from "pg";
 
@@ -60,11 +57,9 @@ export async function getPlatformSystemHealth(params: {
   );
 
   const emailDriver = params.config.EMAIL_DRIVER === "smtp" ? "smtp" : "local";
-  const emailConfigured =
-    emailDriver === "local" ? true : Boolean(params.config.SMTP_HOST);
+  const emailConfigured = emailDriver === "local" ? true : Boolean(params.config.SMTP_HOST);
   const storageDriver = params.config.STORAGE_DRIVER === "s3" ? "s3" : "local";
-  const storageReady =
-    storageDriver === "local" ? true : Boolean(params.config.AWS_S3_BUCKET);
+  const storageReady = storageDriver === "local" ? true : Boolean(params.config.AWS_S3_BUCKET);
 
   return {
     apiStatus: "operational",
@@ -199,33 +194,37 @@ export async function retryBackgroundJob(params: {
   }
 
   try {
-    return await withUserTransaction(params.platformPool, params.actorUserId, async ({ client }) => {
-      const res = await client.query<{ job_id: string; queue_name: string; new_state: string }>(
-        `SELECT * FROM platform.retry_allowlisted_pgboss_job($1, $2)`,
-        [params.queueName, params.jobId],
-      );
-      const row = res.rows[0]!;
-      await recordAuditEvent(client, {
-        scope: "PLATFORM",
-        actorUserId: params.actorUserId,
-        actorType: "PLATFORM_ADMIN",
-        eventType: "WORKER_JOB_RETRIED",
-        entityType: "pgboss_job",
-        entityId: row.job_id,
-        requestId: params.requestId,
-        outcome: "success",
-        safeMetadata: {
+    return await withUserTransaction(
+      params.platformPool,
+      params.actorUserId,
+      async ({ client }) => {
+        const res = await client.query<{ job_id: string; queue_name: string; new_state: string }>(
+          `SELECT * FROM platform.retry_allowlisted_pgboss_job($1, $2)`,
+          [params.queueName, params.jobId],
+        );
+        const row = res.rows[0]!;
+        await recordAuditEvent(client, {
+          scope: "PLATFORM",
+          actorUserId: params.actorUserId,
+          actorType: "PLATFORM_ADMIN",
+          eventType: "WORKER_JOB_RETRIED",
+          entityType: "pgboss_job",
+          entityId: row.job_id,
+          requestId: params.requestId,
+          outcome: "success",
+          safeMetadata: {
+            queueName: row.queue_name,
+            newState: row.new_state,
+            reason: params.reason,
+          },
+        });
+        return {
+          jobId: row.job_id,
           queueName: row.queue_name,
           newState: row.new_state,
-          reason: params.reason,
-        },
-      });
-      return {
-        jobId: row.job_id,
-        queueName: row.queue_name,
-        newState: row.new_state,
-      };
-    });
+        };
+      },
+    );
   } catch (err) {
     rethrowBoundaryAppError(err);
   }

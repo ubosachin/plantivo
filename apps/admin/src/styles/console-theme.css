@@ -35,7 +35,13 @@
 
 body {
   font-family:
-    "Geist", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    "Geist",
+    "Inter",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
   background-color: var(--plantivo-background);
   color: var(--plantivo-text-primary);
 }

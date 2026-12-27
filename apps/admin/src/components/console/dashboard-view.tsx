@@ -245,7 +245,12 @@ export function DashboardView() {
         }
         actions={
           <>
-            <DateRangePicker preset={range.preset} from={range.from} to={range.to} onChange={setRange} />
+            <DateRangePicker
+              preset={range.preset}
+              from={range.from}
+              to={range.to}
+              onChange={setRange}
+            />
             <Button
               type="button"
               variant="secondary"
@@ -294,7 +299,10 @@ export function DashboardView() {
       ) : null}
 
       {/* 12 Operational KPI Cards */}
-      <section aria-label="Platform Key Performance Indicators" className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+      <section
+        aria-label="Platform Key Performance Indicators"
+        className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4"
+      >
         <StatCard
           label="Total Organizations"
           value={kpis?.totalOrganizations ?? 0}
@@ -462,7 +470,10 @@ export function DashboardView() {
         <Card>
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <CardTitle>Recently Created Organizations</CardTitle>
-            <Link href="/organizations" className="text-xs font-medium text-[var(--plantivo-accent)] hover:underline">
+            <Link
+              href="/organizations"
+              className="text-xs font-medium text-[var(--plantivo-accent)] hover:underline"
+            >
               View All
             </Link>
           </CardHeader>
@@ -472,7 +483,10 @@ export function DashboardView() {
               columns={recentOrgCols}
               emptyContent={
                 <div className="p-4">
-                  <EmptyState title="No organizations created" description="Use the Create Organization wizard to provision a workspace." />
+                  <EmptyState
+                    title="No organizations created"
+                    description="Use the Create Organization wizard to provision a workspace."
+                  />
                 </div>
               }
             />
@@ -482,7 +496,10 @@ export function DashboardView() {
         <Card>
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <CardTitle>Expiring Subscriptions & Trials</CardTitle>
-            <Link href="/subscriptions" className="text-xs font-medium text-[var(--plantivo-accent)] hover:underline">
+            <Link
+              href="/subscriptions"
+              className="text-xs font-medium text-[var(--plantivo-accent)] hover:underline"
+            >
               Manage Subscriptions
             </Link>
           </CardHeader>
@@ -495,7 +512,10 @@ export function DashboardView() {
               columns={subCols}
               emptyContent={
                 <div className="p-4">
-                  <EmptyState title="No urgent expirations" description="No trials or subscriptions expire inside the upcoming threshold." />
+                  <EmptyState
+                    title="No urgent expirations"
+                    description="No trials or subscriptions expire inside the upcoming threshold."
+                  />
                 </div>
               }
             />
@@ -505,7 +525,10 @@ export function DashboardView() {
         <Card>
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <CardTitle>Usage Quota Alerts</CardTitle>
-            <Link href="/usage" className="text-xs font-medium text-[var(--plantivo-accent)] hover:underline">
+            <Link
+              href="/usage"
+              className="text-xs font-medium text-[var(--plantivo-accent)] hover:underline"
+            >
               Quota Console
             </Link>
           </CardHeader>
@@ -515,7 +538,10 @@ export function DashboardView() {
               columns={usageCols}
               emptyContent={
                 <div className="p-4">
-                  <EmptyState title="All quotas nominal" description="No tenant resources are currently approaching configured thresholds." />
+                  <EmptyState
+                    title="All quotas nominal"
+                    description="No tenant resources are currently approaching configured thresholds."
+                  />
                 </div>
               }
             />
@@ -525,7 +551,10 @@ export function DashboardView() {
         <Card>
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <CardTitle>Pending Administrator Invitations</CardTitle>
-            <Link href="/client-administrators" className="text-xs font-medium text-[var(--plantivo-accent)] hover:underline">
+            <Link
+              href="/client-administrators"
+              className="text-xs font-medium text-[var(--plantivo-accent)] hover:underline"
+            >
               Directory
             </Link>
           </CardHeader>
@@ -535,7 +564,10 @@ export function DashboardView() {
               columns={invCols}
               emptyContent={
                 <div className="p-4">
-                  <EmptyState title="No pending invitations" description="All invited client administrators have completed activation." />
+                  <EmptyState
+                    title="No pending invitations"
+                    description="All invited client administrators have completed activation."
+                  />
                 </div>
               }
             />
@@ -545,7 +577,10 @@ export function DashboardView() {
         <Card>
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <CardTitle>Background Jobs Needing Attention</CardTitle>
-            <Link href="/system/jobs" className="text-xs font-medium text-[var(--plantivo-accent)] hover:underline">
+            <Link
+              href="/system/jobs"
+              className="text-xs font-medium text-[var(--plantivo-accent)] hover:underline"
+            >
               Job Monitor
             </Link>
           </CardHeader>
@@ -555,7 +590,10 @@ export function DashboardView() {
               columns={jobCols}
               emptyContent={
                 <div className="p-4">
-                  <EmptyState title="Worker queues healthy" description="No failed or retry-queued pg-boss jobs require operator attention." />
+                  <EmptyState
+                    title="Worker queues healthy"
+                    description="No failed or retry-queued pg-boss jobs require operator attention."
+                  />
                 </div>
               }
             />

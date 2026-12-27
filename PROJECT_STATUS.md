@@ -31,3 +31,12 @@
 - [x] Protected UI routes, `/settings/security`, `/settings/sessions`, `/settings/login-history`, and subscription/session error screens in both `apps/web` and `apps/admin`
 - [x] Docker Compose full-stack build (`postgres`, `mailpit`, `migrator`, `api`, `worker`, `web`, `admin`, `nginx`) verified with live SMTP delivery and session persistence across `api` container restart
 - [x] Documentation updated across `README.md`, `AGENTS.md`, `PROJECT_STATUS.md`, and `docs/` with 14 Phase 2 Mermaid diagrams
+
+## Phase 3: Platform Super Admin Panel (`Plantivo Console`)
+
+- **Status:** Complete
+- **Runtime:** Node.js `v22.22.0` LTS
+- **Phase 2 Cleanup Resolved:** Fixed CI workflow `actions/setup-node@v4`, eliminated all ESLint/React Compiler warnings (`"use no memo";` in `@plantivo/ui` `DataTable`), optimized `.dockerignore` nested exclusions, and added permanent logout-all / suspension / restricted-route / expired-subscription regression tests.
+- **Database Foundation:** Added additive Drizzle migrations `0009`–`0013` (52 total tables, 44 RLS-protected tables, 123 RLS policies, 95 foreign keys, 62 stored functions including `SECURITY DEFINER` Console boundary procedures guarded by `platform._assert_console_caller()`).
+- **Platform Console API & Worker:** 78 Console REST endpoints mounted under `/api/v1/platform`, 5-role / 34-permission RBAC matrix with mandatory MFA and `REAUTHENTICATION_REQUIRED` enforcement, idempotent tenant provisioning, optimistic-locked lifecycle state machine, dependency-aware module entitlements, quota snapshots, formula-safe CSV/XLSX reports, and `pg-boss` `platform-notifications` sweep.
+- **Console UI (`apps/admin`):** Enterprise collapsible sidebar shell (`#0C302C` / `#14B88A` light and `#0B1518` / `#20C69A` dark), `Cmd/Ctrl+K` Global Search, Notification Centre, and 25 functional Console routes verified across desktop, tablet, and mobile viewports.

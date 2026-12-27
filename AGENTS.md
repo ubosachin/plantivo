@@ -49,3 +49,8 @@
    - Keep authentication stateful in PostgreSQL (`identity.sessions` with 256-bit CSPRNG opaque SHA-256 digests and synchronized CSRF tokens), never JWTs or browser `localStorage` tokens.
    - Never log, return, or store unencrypted passphrases, raw reset/invitation tokens, TOTP secrets, QR payloads, or recovery codes after initial creation/enrollment.
    - Deliver authentication emails asynchronously via encrypted `jobs.email_deliveries` and `pg-boss` (`send-auth-email` queue), clearing `encrypted_payload` upon dispatch.
+
+7. **Platform Super Admin Console Boundaries (Phase 3):**
+   - Enforce the 5-role, 34-permission Console RBAC matrix (`@plantivo/authorization`) alongside mandatory TOTP MFA and recent password reauthentication (`REAUTHENTICATION_REQUIRED`) on sensitive operations across `/api/v1/platform/*`.
+   - Expose cross-tenant counts, company metadata summaries, tenant admin directories, security summaries (including `identity.login_restrictions`), idempotent tenant provisioning (`platform.provision_tenant_workspace`), lifecycle transitions, and `pgboss` inspection/allowlisted retries exclusively through `SECURITY DEFINER` procedures guarded by `platform._assert_console_caller()` (`plantivo_platform_api`).
+   - Preserve non-destructive tenant lifecycle transitions with optimistic locking (`platform.tenants.version`), suspend only the target tenant's sessions without harming sibling tenant memberships, explicitly distinguish `CORE` implemented vs `REGISTERED` metadata-only modules, and keep zero customer impersonation or unbacked billing numbers.

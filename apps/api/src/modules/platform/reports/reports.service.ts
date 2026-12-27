@@ -245,7 +245,10 @@ async function generateReportDataset(params: {
           sortDir: "desc",
           usageThreshold: "all",
           ...(params.filters.status
-            ? { status: params.filters.status as "ACTIVE" | "SUSPENDED" | "TRIAL" | "ARCHIVED" | "PROVISIONING" }
+            ? {
+                status: params.filters.status as
+                  "ACTIVE" | "SUSPENDED" | "TRIAL" | "ARCHIVED" | "PROVISIONING",
+              }
             : {}),
           ...(params.filters.from ? { createdFrom: params.filters.from } : {}),
           ...(params.filters.to ? { createdTo: params.filters.to } : {}),
@@ -298,7 +301,9 @@ async function generateReportDataset(params: {
         platformPool: params.platformPool,
         actorUserId: params.actorUserId,
         status:
-          reportCode === "TRIAL_EXPIRY" ? (params.filters.status ?? "TRIALING") : params.filters.status,
+          reportCode === "TRIAL_EXPIRY"
+            ? (params.filters.status ?? "TRIALING")
+            : params.filters.status,
         page: 1,
         pageSize: 100,
       });

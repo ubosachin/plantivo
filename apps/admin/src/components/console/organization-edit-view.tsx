@@ -98,7 +98,9 @@ function OrganizationEditForm({
         <Card>
           <CardHeader>
             <CardTitle>Workspace Administrative Metadata</CardTitle>
-            <CardDescription>Immutable tenant code and audit history remain preserved.</CardDescription>
+            <CardDescription>
+              Immutable tenant code and audit history remain preserved.
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={(e) => void submit(e)} className="space-y-4">
@@ -194,7 +196,11 @@ function OrganizationEditForm({
                 >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={updateMutation.isPending} data-testid="org-edit-save-btn">
+                <Button
+                  type="submit"
+                  disabled={updateMutation.isPending}
+                  data-testid="org-edit-save-btn"
+                >
                   <Save className="size-3.5" />
                   {updateMutation.isPending ? "Saving..." : "Save Changes"}
                 </Button>

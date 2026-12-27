@@ -950,9 +950,7 @@ export class PlantivoApiClient {
       }>(`/platform/modules/${encodeURIComponent(moduleId)}`),
 
     listEntitlements: (query?: { tenantId?: string; moduleId?: string }) =>
-      this.rawRequest<EntitlementOverviewItem[]>(
-        `/platform/entitlements${this.buildQs(query)}`,
-      ),
+      this.rawRequest<EntitlementOverviewItem[]>(`/platform/entitlements${this.buildQs(query)}`),
 
     upsertEntitlement: (
       tenantId: string,
@@ -1034,8 +1032,7 @@ export class PlantivoApiClient {
       verificationStatus?: DomainVerificationStatus | "";
       domainType?: "SUBDOMAIN" | "CUSTOM_DOMAIN" | "";
       search?: string;
-    }) =>
-      this.rawRequest<DomainRegistryItem[]>(`/platform/domains${this.buildQs(query)}`),
+    }) => this.rawRequest<DomainRegistryItem[]>(`/platform/domains${this.buildQs(query)}`),
 
     getDomainDetail: (domainId: string) =>
       this.rawRequest<DomainRegistryItem>(`/platform/domains/${encodeURIComponent(domainId)}`),
@@ -1074,18 +1071,10 @@ export class PlantivoApiClient {
     // Platform Team
     listTeam: () => this.rawRequest<PlatformTeamMemberItem[]>("/platform/team"),
     getTeamPermissions: () =>
-      this.rawRequest<Record<PlatformRole, PlatformPermissionCode[]>>(
-        "/platform/team/permissions",
-      ),
+      this.rawRequest<Record<PlatformRole, PlatformPermissionCode[]>>("/platform/team/permissions"),
     getTeamMember: (membershipId: string) =>
-      this.rawRequest<PlatformTeamMemberItem>(
-        `/platform/team/${encodeURIComponent(membershipId)}`,
-      ),
-    inviteTeamMember: (body: {
-      fullName: string;
-      email: string;
-      platformRole: PlatformRole;
-    }) =>
+      this.rawRequest<PlatformTeamMemberItem>(`/platform/team/${encodeURIComponent(membershipId)}`),
+    inviteTeamMember: (body: { fullName: string; email: string; platformRole: PlatformRole }) =>
       this.rawRequest<{
         membershipId: string;
         userId: string;
@@ -1096,10 +1085,7 @@ export class PlantivoApiClient {
         body: JSON.stringify(body),
         csrfRealm: "PLATFORM",
       }),
-    updateTeamRole: (
-      membershipId: string,
-      body: { platformRole: PlatformRole; reason: string },
-    ) =>
+    updateTeamRole: (membershipId: string, body: { platformRole: PlatformRole; reason: string }) =>
       this.rawRequest<{
         membershipId: string;
         previousRole: PlatformRole;
@@ -1201,9 +1187,7 @@ export class PlantivoApiClient {
         `/platform/audit-logs${this.buildQs(query)}`,
       ),
     getAuditLogDetail: (eventId: string) =>
-      this.rawRequest<PlatformAuditLogItem>(
-        `/platform/audit-logs/${encodeURIComponent(eventId)}`,
-      ),
+      this.rawRequest<PlatformAuditLogItem>(`/platform/audit-logs/${encodeURIComponent(eventId)}`),
     buildAuditExportUrl: (query?: {
       tenantId?: string;
       action?: string;
@@ -1212,17 +1196,14 @@ export class PlantivoApiClient {
     }) => `${this.baseUrl}/platform/audit-logs/export${this.buildQs(query)}`,
 
     // System Health, Jobs & Settings
-    getSystemHealth: () =>
-      this.rawRequest<PlatformSystemHealthResponse>("/platform/system/health"),
+    getSystemHealth: () => this.rawRequest<PlatformSystemHealthResponse>("/platform/system/health"),
     listBackgroundJobs: (query?: {
       queueName?: string;
       status?: string;
       tenantId?: string;
       limit?: number;
     }) =>
-      this.rawRequest<PlatformBackgroundJobItem[]>(
-        `/platform/system/jobs${this.buildQs(query)}`,
-      ),
+      this.rawRequest<PlatformBackgroundJobItem[]>(`/platform/system/jobs${this.buildQs(query)}`),
     getBackgroundJobDetail: (jobId: string) =>
       this.rawRequest<PlatformBackgroundJobItem>(
         `/platform/system/jobs/${encodeURIComponent(jobId)}`,
@@ -1253,8 +1234,7 @@ export class PlantivoApiClient {
       ),
 
     // Operational Reports & Exports
-    listReports: () =>
-      this.rawRequest<OperationalReportCatalogItem[]>("/platform/reports"),
+    listReports: () => this.rawRequest<OperationalReportCatalogItem[]>("/platform/reports"),
     previewReport: (
       reportCode: OperationalReportCatalogItem["reportCode"],
       query?: { tenantId?: string; status?: string; from?: string; to?: string },

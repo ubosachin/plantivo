@@ -151,7 +151,12 @@ export function TeamDirectoryView() {
           testId="team-heading"
           actions={
             <>
-              <Button type="button" variant="secondary" size="sm" onClick={() => setMatrixOpen(true)}>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setMatrixOpen(true)}
+              >
                 <Shield className="size-3.5" />
                 Role Permissions Matrix
               </Button>
@@ -228,7 +233,12 @@ export function TeamDirectoryView() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="pt-email">Official Email</Label>
-              <Input id="pt-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+              <Input
+                id="pt-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="pt-role">Platform Role</Label>
@@ -259,7 +269,10 @@ export function TeamDirectoryView() {
             {ALL_ROLES.map((r) => {
               const perms = matrixQuery.data?.[r] ?? [];
               return (
-                <div key={r} className="space-y-2 rounded-md border border-[var(--plantivo-border)] p-3">
+                <div
+                  key={r}
+                  className="space-y-2 rounded-md border border-[var(--plantivo-border)] p-3"
+                >
                   <div className="flex items-center justify-between">
                     <StatusBadge status={r} />
                     <span className="text-xs text-[var(--plantivo-text-secondary)]">
@@ -295,7 +308,10 @@ export function TeamInvitationsView() {
   const [notice, setNotice] = React.useState<string | null>(null);
 
   const pendingOrRecent = React.useMemo(
-    () => (teamQuery.data ?? []).filter((m) => m.invitationId !== null || m.invitationStatus !== "none"),
+    () =>
+      (teamQuery.data ?? []).filter(
+        (m) => m.invitationId !== null || m.invitationStatus !== "none",
+      ),
     [teamQuery.data],
   );
 
@@ -380,7 +396,10 @@ export function TeamInvitationsView() {
               columns={columns}
               emptyContent={
                 <div className="p-6">
-                  <EmptyState title="No platform invitations" description="No console invitations recorded yet." />
+                  <EmptyState
+                    title="No platform invitations"
+                    description="No console invitations recorded yet."
+                  />
                 </div>
               }
             />
@@ -491,7 +510,9 @@ export function TeamMemberDetailView({ membershipId }: { membershipId: string })
                   size="sm"
                   onClick={() => {
                     setStatusError(null);
-                    setStatusDialog(member.membershipStatus === "suspended" ? "reactivate" : "suspend");
+                    setStatusDialog(
+                      member.membershipStatus === "suspended" ? "reactivate" : "suspend",
+                    );
                   }}
                 >
                   {member.membershipStatus === "suspended" ? "Reactivate Access" : "Suspend Access"}
@@ -508,7 +529,8 @@ export function TeamMemberDetailView({ membershipId }: { membershipId: string })
             <CardHeader>
               <CardTitle>Role Assignment</CardTitle>
               <CardDescription>
-                Self-modification and demoting or suspending the last Platform Owner are prevented at database level.
+                Self-modification and demoting or suspending the last Platform Owner are prevented
+                at database level.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">

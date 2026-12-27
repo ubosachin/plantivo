@@ -1,6 +1,10 @@
 "use client";
 
-import type { PlatformBackgroundJobItem, PlatformSettingsState, PlanCode } from "@plantivo/contracts";
+import type {
+  PlatformBackgroundJobItem,
+  PlatformSettingsState,
+  PlanCode,
+} from "@plantivo/contracts";
 import {
   Alert,
   Button,
@@ -129,7 +133,10 @@ export function SystemHealthView() {
                     <span className="font-mono font-medium">{q.queueName}</span>
                     <div className="flex gap-2">
                       <StatusBadge status="ACTIVE" label={`${q.activeCount} active`} />
-                      <StatusBadge status={q.failedCount > 0 ? "FAILED" : "NORMAL"} label={`${q.failedCount} failed`} />
+                      <StatusBadge
+                        status={q.failedCount > 0 ? "FAILED" : "NORMAL"}
+                        label={`${q.failedCount} failed`}
+                      />
                       <StatusBadge status="COMPLETED" label={`${q.completedCount} done`} />
                     </div>
                   </div>
@@ -141,7 +148,9 @@ export function SystemHealthView() {
           <Card>
             <CardHeader>
               <CardTitle>Infrastructure Telemetry Honesty</CardTitle>
-              <CardDescription>Uninstrumented container/OS metrics are never fabricated.</CardDescription>
+              <CardDescription>
+                Uninstrumented container/OS metrics are never fabricated.
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-2 text-xs">
               <p className="flex justify-between">
@@ -162,7 +171,9 @@ export function SystemHealthView() {
               </p>
               <p className="flex justify-between">
                 <span className="text-[var(--plantivo-text-secondary)]">Last Backup Telemetry</span>
-                <span>{h.metricsAvailability.lastBackupTimestamp ?? "Managed by external script"}</span>
+                <span>
+                  {h.metricsAvailability.lastBackupTimestamp ?? "Managed by external script"}
+                </span>
               </p>
             </CardContent>
           </Card>
@@ -306,7 +317,10 @@ export function BackgroundJobsView() {
                 stickyHeader
                 emptyContent={
                   <div className="p-6">
-                    <EmptyState title="No jobs matched" description="Adjust queue or status filters." />
+                    <EmptyState
+                      title="No jobs matched"
+                      description="Adjust queue or status filters."
+                    />
                   </div>
                 }
               />
@@ -330,7 +344,8 @@ export function BackgroundJobsView() {
             try {
               await retryMutation.mutateAsync({
                 jobId: retryTarget.jobId,
-                queueName: retryTarget.queueName as "tenant-verification" | "platform-notifications",
+                queueName: retryTarget.queueName as
+                  "tenant-verification" | "platform-notifications",
                 reason,
               });
               setRetryTarget(null);
@@ -521,7 +536,8 @@ function PlatformSettingsForm({ settings }: { settings: PlatformSettingsState })
                     value={dateFormat}
                     onChange={(e) =>
                       setDateFormat(
-                        e.target.value as "YYYY-MM-DD" | "DD/MM/YYYY" | "MM/DD/YYYY" | "MEDIUM_TEXT",
+                        e.target.value as
+                          "YYYY-MM-DD" | "DD/MM/YYYY" | "MM/DD/YYYY" | "MEDIUM_TEXT",
                       )
                     }
                     className="flex h-9 w-full rounded-md border border-[var(--plantivo-border)] bg-[var(--plantivo-surface)] px-3 text-sm"
@@ -633,15 +649,22 @@ function PlatformSettingsForm({ settings }: { settings: PlatformSettingsState })
             <Card>
               <CardHeader>
                 <CardTitle>Protected Global Security Posture</CardTitle>
-                <CardDescription>Enforced by server policies; cannot be weakened from the browser.</CardDescription>
+                <CardDescription>
+                  Enforced by server policies; cannot be weakened from the browser.
+                </CardDescription>
               </CardHeader>
               <CardContent className="grid gap-3 text-xs sm:grid-cols-2">
-                <p>Platform Mandatory MFA: <StatusBadge status="ACTIVE" label="Mandatory" /></p>
+                <p>
+                  Platform Mandatory MFA: <StatusBadge status="ACTIVE" label="Mandatory" />
+                </p>
                 <p>Minimum Password Length: {sec.minPasswordLength} characters (Argon2id)</p>
                 <p>Console Idle Timeout: {sec.platformSessionIdleMinutes} minutes</p>
                 <p>Console Absolute Timeout: {sec.platformSessionAbsoluteHours} hours</p>
                 <p>Sensitive Action Reauthentication Window: {sec.platformReauthMinutes} minutes</p>
-                <p>Lockout Policy: {sec.loginFailureThreshold} failures → {sec.loginRestrictionMinutes}m cool-down</p>
+                <p>
+                  Lockout Policy: {sec.loginFailureThreshold} failures →{" "}
+                  {sec.loginRestrictionMinutes}m cool-down
+                </p>
               </CardContent>
             </Card>
           </TabsContent>
@@ -653,10 +676,7 @@ function PlatformSettingsForm({ settings }: { settings: PlatformSettingsState })
               </CardHeader>
               <CardContent className="space-y-2 text-xs">
                 {(historyQuery.data?.items ?? []).map((h) => (
-                  <div
-                    key={h.id}
-                    className="rounded border border-[var(--plantivo-border)] p-3"
-                  >
+                  <div key={h.id} className="rounded border border-[var(--plantivo-border)] p-3">
                     <div className="flex flex-wrap justify-between gap-2 font-medium">
                       <span>{h.settingKey}</span>
                       <span>{formatDisplayDateTime(h.createdAt)}</span>
@@ -737,12 +757,24 @@ export function ProfileView() {
             <CardTitle>Operator & Session Metadata</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-xs">
-            <p><strong>Name:</strong> {me.displayName}</p>
-            <p><strong>Email:</strong> {me.normalizedEmail}</p>
-            <p><strong>Role:</strong> {me.platformRole}</p>
-            <p><strong>Session Authentication Level:</strong> {me.session.authenticationLevel}</p>
-            <p><strong>Recovery Codes Remaining:</strong> {me.recoveryCodesRemaining}</p>
-            <p><strong>Last Login:</strong> {formatDisplayDateTime(me.lastLoginAt)}</p>
+            <p>
+              <strong>Name:</strong> {me.displayName}
+            </p>
+            <p>
+              <strong>Email:</strong> {me.normalizedEmail}
+            </p>
+            <p>
+              <strong>Role:</strong> {me.platformRole}
+            </p>
+            <p>
+              <strong>Session Authentication Level:</strong> {me.session.authenticationLevel}
+            </p>
+            <p>
+              <strong>Recovery Codes Remaining:</strong> {me.recoveryCodesRemaining}
+            </p>
+            <p>
+              <strong>Last Login:</strong> {formatDisplayDateTime(me.lastLoginAt)}
+            </p>
             <div className="flex flex-wrap gap-2 pt-3">
               <Link href="/settings/security">
                 <Button type="button" variant="secondary" size="sm">

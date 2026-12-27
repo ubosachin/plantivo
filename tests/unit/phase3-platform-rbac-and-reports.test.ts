@@ -22,7 +22,6 @@ import {
 } from "../../packages/contracts/src/index.js";
 import { validatePlatformSubdomainSlug } from "../../packages/validation/src/index.js";
 
-
 function makePlatformPrincipal(
   role: PlatformPrincipal["platformRole"],
   overrides?: Partial<PlatformPrincipal>,
@@ -64,7 +63,9 @@ describe("Phase 3 Platform Console RBAC, Reauth, Quotas & Export Unit Tests", ()
     expect(evaluatePlatformPermission(support, "platform.tenants.read").allowed).toBe(true);
     expect(evaluatePlatformPermission(support, "platform.tenant_admins.resend").allowed).toBe(true);
     expect(evaluatePlatformPermission(support, "platform.tenants.suspend").allowed).toBe(false);
-    expect(evaluatePlatformPermission(support, "platform.subscriptions.assign").allowed).toBe(false);
+    expect(evaluatePlatformPermission(support, "platform.subscriptions.assign").allowed).toBe(
+      false,
+    );
 
     const billing = makePlatformPrincipal("PLATFORM_BILLING");
     expect(evaluatePlatformPermission(billing, "platform.subscriptions.read").allowed).toBe(true);
@@ -84,7 +85,9 @@ describe("Phase 3 Platform Console RBAC, Reauth, Quotas & Export Unit Tests", ()
     expect(evaluatePlatformPermission(noMfaOwner, "platform.dashboard.read").allowed).toBe(false);
 
     const suspendedOwner = makePlatformPrincipal("PLATFORM_OWNER", { status: "suspended" });
-    expect(evaluatePlatformPermission(suspendedOwner, "platform.dashboard.read").allowed).toBe(false);
+    expect(evaluatePlatformPermission(suspendedOwner, "platform.dashboard.read").allowed).toBe(
+      false,
+    );
 
     const tenantUser: AuthenticatedPrincipal = {
       principalType: "TENANT_USER",
@@ -192,22 +195,22 @@ describe("Phase 3 Platform Console RBAC, Reauth, Quotas & Export Unit Tests", ()
 
   it("neutralizes CSV and XLSX spreadsheet formula injection payloads safely", () => {
     expect(sanitizeCsvCell("=cmd|'/C calc'!A0")).toBe("\"'=cmd|'/C calc'!A0\"");
-    expect(sanitizeCsvCell("+SUM(A1:A2)")).toBe("\"'+SUM(A1:A2)\"");
-    expect(sanitizeCsvCell("-10+20")).toBe("\"'-10+20\"");
-    expect(sanitizeCsvCell("@IMPORTXML()")).toBe("\"'@IMPORTXML()\"");
-    expect(sanitizeCsvCell("Normal Org")).toBe("\"Normal Org\"");
+    expect(sanitizeCsvCell("+SUM(A1:A2)")).toBe('"\'+SUM(A1:A2)"');
+    expect(sanitizeCsvCell("-10+20")).toBe('"\'-10+20"');
+    expect(sanitizeCsvCell("@IMPORTXML()")).toBe('"\'@IMPORTXML()"');
+    expect(sanitizeCsvCell("Normal Org")).toBe('"Normal Org"');
 
     const csvBuf = buildSafeCsvBuffer(
       [
         { key: "name", label: "Organization" },
         { key: "note", label: "Note" },
       ],
-      [{ name: "=HYPERLINK(\"https://bad.test\")", note: "Quoted \"value\"" }],
+      [{ name: '=HYPERLINK("https://bad.test")', note: 'Quoted "value"' }],
     );
     const csvText = csvBuf.toString("utf8");
     expect(csvText.startsWith("\uFEFF")).toBe(true);
-    expect(csvText).toContain("\"'=HYPERLINK(\"\"https://bad.test\"\")\"");
-    expect(csvText).toContain("\"Quoted \"\"value\"\"\"");
+    expect(csvText).toContain('"\'=HYPERLINK(""https://bad.test"")"');
+    expect(csvText).toContain('"Quoted ""value"""');
 
     const xlsxBuf = buildSafeXlsxBuffer(
       "Audit Report",

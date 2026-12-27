@@ -339,12 +339,7 @@ export interface EntitlementOverviewItem {
 }
 
 export type UsageStatus =
-  | "NORMAL"
-  | "APPROACHING_LIMIT"
-  | "LIMIT_REACHED"
-  | "OVER_LIMIT"
-  | "UNLIMITED"
-  | "UNAVAILABLE";
+  "NORMAL" | "APPROACHING_LIMIT" | "LIMIT_REACHED" | "OVER_LIMIT" | "UNLIMITED" | "UNAVAILABLE";
 
 export interface UsageOverviewItem {
   tenantId: string;

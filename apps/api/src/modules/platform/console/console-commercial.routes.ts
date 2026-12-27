@@ -1,7 +1,4 @@
-import type {
-  DomainVerificationStatus,
-  UsageResourceType,
-} from "@plantivo/contracts";
+import type { DomainVerificationStatus, UsageResourceType } from "@plantivo/contracts";
 import { USAGE_RESOURCES } from "@plantivo/validation";
 import {
   assignSubscriptionSchema,
@@ -51,7 +48,10 @@ const VALID_USAGE_RESOURCES = new Set<string>(USAGE_RESOURCES);
 
 export function createConsoleCommercialRouter(deps: ConsoleRouterDeps): Router {
   const router = Router();
-  const guard = (perm: Parameters<typeof requireConsolePermission>[1], opts?: { requireReauth?: boolean; actionLabel?: string }) =>
+  const guard = (
+    perm: Parameters<typeof requireConsolePermission>[1],
+    opts?: { requireReauth?: boolean; actionLabel?: string },
+  ) =>
     requireConsolePermission({ platformPool: deps.platformPool, config: deps.config }, perm, opts);
 
   // Subscriptions & Plans
@@ -73,20 +73,24 @@ export function createConsoleCommercialRouter(deps: ConsoleRouterDeps): Router {
     }
   });
 
-  router.get("/subscriptions/:subscriptionId", guard("platform.subscriptions.read"), async (req, res, next) => {
-    try {
-      const ctx = getConsoleContext(req);
-      const subscriptionId = parseUuidParam(req.params.subscriptionId, "subscriptionId");
-      const data = await getSubscriptionDetail({
-        platformPool: deps.platformPool,
-        actorUserId: ctx.principal.userId,
-        subscriptionId,
-      });
-      res.json(okEnvelope(req.requestId, data));
-    } catch (err) {
-      next(err);
-    }
-  });
+  router.get(
+    "/subscriptions/:subscriptionId",
+    guard("platform.subscriptions.read"),
+    async (req, res, next) => {
+      try {
+        const ctx = getConsoleContext(req);
+        const subscriptionId = parseUuidParam(req.params.subscriptionId, "subscriptionId");
+        const data = await getSubscriptionDetail({
+          platformPool: deps.platformPool,
+          actorUserId: ctx.principal.userId,
+          subscriptionId,
+        });
+        res.json(okEnvelope(req.requestId, data));
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
 
   router.get("/plans", guard("platform.subscriptions.read"), async (req, res, next) => {
     try {
@@ -101,20 +105,24 @@ export function createConsoleCommercialRouter(deps: ConsoleRouterDeps): Router {
     }
   });
 
-  router.get("/plans/:planId/versions", guard("platform.subscriptions.read"), async (req, res, next) => {
-    try {
-      const ctx = getConsoleContext(req);
-      const planId = parseUuidParam(req.params.planId, "planId");
-      const data = await listPlanVersions({
-        platformPool: deps.platformPool,
-        actorUserId: ctx.principal.userId,
-        planId,
-      });
-      res.json(okEnvelope(req.requestId, data));
-    } catch (err) {
-      next(err);
-    }
-  });
+  router.get(
+    "/plans/:planId/versions",
+    guard("platform.subscriptions.read"),
+    async (req, res, next) => {
+      try {
+        const ctx = getConsoleContext(req);
+        const planId = parseUuidParam(req.params.planId, "planId");
+        const data = await listPlanVersions({
+          platformPool: deps.platformPool,
+          actorUserId: ctx.principal.userId,
+          planId,
+        });
+        res.json(okEnvelope(req.requestId, data));
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
 
   router.post(
     "/tenants/:tenantId/subscription/assign",

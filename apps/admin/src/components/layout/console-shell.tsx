@@ -36,11 +36,7 @@ import { useLogout, usePlatformAuth } from "../../hooks/use-platform-auth";
 import { hasPermission } from "../../hooks/use-platform-console";
 
 import { CommandPalette } from "./command-palette";
-import {
-  CONSOLE_NAV_SECTIONS,
-  resolveBreadcrumbs,
-  type ConsoleNavItem,
-} from "./navigation-config";
+import { CONSOLE_NAV_SECTIONS, resolveBreadcrumbs, type ConsoleNavItem } from "./navigation-config";
 import { NotificationDropdown } from "./notification-dropdown";
 import { ReauthProvider } from "./reauth-context";
 
@@ -211,6 +207,7 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
                   <Link
                     key={item.href}
                     href={item.href}
+                    prefetch={false}
                     onClick={() => {
                       if (isMobileDrawer) setMobileOpen(false);
                     }}
@@ -334,21 +331,24 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
                   )}
                 </button>
 
-                <nav aria-label="Breadcrumb" className="hidden items-center gap-1 text-xs sm:flex">
+                <nav
+                  aria-label="Breadcrumb"
+                  className="hidden min-w-0 items-center gap-1 overflow-hidden text-xs sm:flex"
+                >
                   {breadcrumbs.map((crumb, idx) => (
                     <React.Fragment key={`${crumb.label}-${idx}`}>
                       {idx > 0 ? (
-                        <ChevronRight className="size-3.5 text-[var(--plantivo-text-secondary)]" />
+                        <ChevronRight className="size-3.5 shrink-0 text-[var(--plantivo-text-secondary)]" />
                       ) : null}
                       {crumb.href ? (
                         <Link
                           href={crumb.href}
-                          className="text-[var(--plantivo-text-secondary)] hover:text-[var(--plantivo-text-primary)]"
+                          className="shrink-0 whitespace-nowrap text-[var(--plantivo-text-secondary)] hover:text-[var(--plantivo-text-primary)]"
                         >
                           {crumb.label}
                         </Link>
                       ) : (
-                        <span className="font-medium text-[var(--plantivo-text-primary)]">
+                        <span className="truncate whitespace-nowrap font-medium text-[var(--plantivo-text-primary)]">
                           {crumb.label}
                         </span>
                       )}
@@ -397,7 +397,7 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
                   {me.platformRole}
                 </Badge>
 
-                <Badge variant="success" className="hidden xl:inline-flex">
+                <Badge variant="success" className="hidden shrink-0 2xl:inline-flex">
                   <ShieldCheck className="size-3" />
                   MFA Verified
                 </Badge>
@@ -440,9 +440,7 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
                       <ShieldCheck className="mr-2 size-3.5" />
                       Login History
                     </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onSelect={() => logoutMutation.mutate({ allDevices: true })}
-                    >
+                    <DropdownMenuItem onSelect={() => logoutMutation.mutate({ allDevices: true })}>
                       <LogOut className="mr-2 size-3.5 text-[var(--plantivo-danger)]" />
                       Sign Out All Devices
                     </DropdownMenuItem>
