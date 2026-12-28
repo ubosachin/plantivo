@@ -4,18 +4,22 @@ import path from "node:path";
 import { loadDotEnvIfPresent } from "@plantivo/config/server";
 import { Pool } from "pg";
 
+import { buildE2eServerEnv, getE2eRuntimeConfig } from "./e2e-env.js";
+
 export default async function globalSetup() {
   loadDotEnvIfPresent();
+  const e2eConfig = getE2eRuntimeConfig();
+  const e2eEnv = buildE2eServerEnv(e2eConfig);
 
   const rootDir = process.cwd();
   const workerProc = spawn("node", [path.join(rootDir, "apps/worker/dist/index.js")], {
     cwd: rootDir,
-    env: process.env,
+    env: e2eEnv,
     stdio: "pipe",
   });
 
   const dbUrl =
-    process.env["DATABASE_URL"] ??
+    e2eEnv["DATABASE_URL"] ??
     "postgresql://plantivo_api:plantivo_dev_api_pass@127.0.0.1:5432/plantivo";
   const pool = new Pool({ connectionString: dbUrl, max: 1 });
 

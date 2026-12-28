@@ -126,7 +126,7 @@ export async function assertAllowedRealmOrigin(params: {
       ...params.config.CORS_ALLOWED_ORIGINS.map((o) => o.toLowerCase()).filter(
         (o) =>
           o.includes("admin.") ||
-          o.includes(":3001") ||
+          o.includes(`:${params.config.ADMIN_PORT}`) ||
           (!isProd && o === `http://${params.config.PLATFORM_ADMIN_HOST}:8080`),
       ),
     ]);

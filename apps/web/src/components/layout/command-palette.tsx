@@ -141,16 +141,23 @@ export function WorkspaceCommandPalette({
   const flatDestinations = React.useMemo(() => {
     const list: Array<{ key: string; route: string }> = [];
     if (!groups) return list;
+    if (debounced) {
+      for (const item of groups.tasks) list.push({ key: `task:${item.id}`, route: item.route });
+      for (const item of groups.events) list.push({ key: `evt:${item.id}`, route: item.route });
+      for (const item of groups.notes) list.push({ key: `note:${item.id}`, route: item.route });
+    }
     for (const item of groups.navigation) list.push({ key: `nav:${item.key}`, route: item.route });
     for (const item of groups.modules)
       list.push({ key: `mod:${item.moduleCode}`, route: item.route });
-    for (const item of groups.tasks) list.push({ key: `task:${item.id}`, route: item.route });
-    for (const item of groups.events) list.push({ key: `evt:${item.id}`, route: item.route });
-    for (const item of groups.notes) list.push({ key: `note:${item.id}`, route: item.route });
+    if (!debounced) {
+      for (const item of groups.tasks) list.push({ key: `task:${item.id}`, route: item.route });
+      for (const item of groups.events) list.push({ key: `evt:${item.id}`, route: item.route });
+      for (const item of groups.notes) list.push({ key: `note:${item.id}`, route: item.route });
+    }
     for (const item of groups.favorites) list.push({ key: `fav:${item.id}`, route: item.route });
     for (const item of groups.help) list.push({ key: `help:${item.slug}`, route: item.route });
     return list;
-  }, [groups]);
+  }, [debounced, groups]);
 
   function saveSearchHistory(term: string) {
     if (!histKey || !term.trim()) return;
@@ -197,6 +204,84 @@ export function WorkspaceCommandPalette({
   }
 
   const hasAnyResults = flatDestinations.length > 0;
+  const entitySections = groups ? (
+    <>
+      {groups.tasks.length > 0 ? (
+        <section className="space-y-1">
+          <p className="px-2 text-[11px] font-semibold tracking-wider text-[var(--plantivo-text-secondary)] uppercase">
+            My Tasks
+          </p>
+          {groups.tasks.map((task) => (
+            <button
+              key={task.id}
+              type="button"
+              onClick={() => navigateTo(task.route)}
+              className="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs hover:bg-[var(--plantivo-surface-elevated)]"
+            >
+              <span className="flex min-w-0 items-center gap-2 font-medium text-[var(--plantivo-text-primary)]">
+                <CheckSquare className="size-3.5 shrink-0 text-[var(--plantivo-accent)]" />
+                <span className="truncate">
+                  <HighlightMatch text={task.title} query={debounced} />
+                </span>
+              </span>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <PriorityBadge priority={task.priority} />
+                <StatusBadge status={task.status} />
+              </div>
+            </button>
+          ))}
+        </section>
+      ) : null}
+
+      {groups.events.length > 0 ? (
+        <section className="space-y-1">
+          <p className="px-2 text-[11px] font-semibold tracking-wider text-[var(--plantivo-text-secondary)] uppercase">
+            Calendar Events
+          </p>
+          {groups.events.map((evt) => (
+            <button
+              key={evt.id}
+              type="button"
+              onClick={() => navigateTo(evt.route)}
+              className="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs hover:bg-[var(--plantivo-surface-elevated)]"
+            >
+              <span className="flex min-w-0 items-center gap-2 font-medium text-[var(--plantivo-text-primary)]">
+                <Calendar className="size-3.5 shrink-0 text-[var(--plantivo-accent)]" />
+                <span className="truncate">
+                  <HighlightMatch text={evt.title} query={debounced} />
+                </span>
+              </span>
+              <span className="shrink-0 text-[11px] text-[var(--plantivo-text-secondary)]">
+                {evt.whenLabel}
+              </span>
+            </button>
+          ))}
+        </section>
+      ) : null}
+
+      {groups.notes.length > 0 ? (
+        <section className="space-y-1">
+          <p className="px-2 text-[11px] font-semibold tracking-wider text-[var(--plantivo-text-secondary)] uppercase">
+            Personal Notes
+          </p>
+          {groups.notes.map((note) => (
+            <button
+              key={note.id}
+              type="button"
+              onClick={() => navigateTo(note.route)}
+              className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs hover:bg-[var(--plantivo-surface-elevated)]"
+            >
+              <span className="flex items-center gap-2 font-medium text-[var(--plantivo-text-primary)]">
+                <StickyNote className="size-3.5 text-[var(--plantivo-accent)]" />
+                <HighlightMatch text={note.title} query={debounced} />
+              </span>
+              {note.pinned ? <StatusBadge status="ACTIVE" label="Pinned" /> : null}
+            </button>
+          ))}
+        </section>
+      ) : null}
+    </>
+  ) : null;
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -293,6 +378,8 @@ export function WorkspaceCommandPalette({
             </section>
           ) : null}
 
+          {debounced ? entitySections : null}
+
           {groups && groups.navigation.length > 0 ? (
             <section className="space-y-1">
               <p className="px-2 text-[11px] font-semibold tracking-wider text-[var(--plantivo-text-secondary)] uppercase">
@@ -317,80 +404,7 @@ export function WorkspaceCommandPalette({
             </section>
           ) : null}
 
-          {groups && groups.tasks.length > 0 ? (
-            <section className="space-y-1">
-              <p className="px-2 text-[11px] font-semibold tracking-wider text-[var(--plantivo-text-secondary)] uppercase">
-                My Tasks
-              </p>
-              {groups.tasks.map((task) => (
-                <button
-                  key={task.id}
-                  type="button"
-                  onClick={() => navigateTo(task.route)}
-                  className="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs hover:bg-[var(--plantivo-surface-elevated)]"
-                >
-                  <span className="flex min-w-0 items-center gap-2 font-medium text-[var(--plantivo-text-primary)]">
-                    <CheckSquare className="size-3.5 shrink-0 text-[var(--plantivo-accent)]" />
-                    <span className="truncate">
-                      <HighlightMatch text={task.title} query={debounced} />
-                    </span>
-                  </span>
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <PriorityBadge priority={task.priority} />
-                    <StatusBadge status={task.status} />
-                  </div>
-                </button>
-              ))}
-            </section>
-          ) : null}
-
-          {groups && groups.events.length > 0 ? (
-            <section className="space-y-1">
-              <p className="px-2 text-[11px] font-semibold tracking-wider text-[var(--plantivo-text-secondary)] uppercase">
-                Calendar Events
-              </p>
-              {groups.events.map((evt) => (
-                <button
-                  key={evt.id}
-                  type="button"
-                  onClick={() => navigateTo(evt.route)}
-                  className="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs hover:bg-[var(--plantivo-surface-elevated)]"
-                >
-                  <span className="flex min-w-0 items-center gap-2 font-medium text-[var(--plantivo-text-primary)]">
-                    <Calendar className="size-3.5 shrink-0 text-[var(--plantivo-accent)]" />
-                    <span className="truncate">
-                      <HighlightMatch text={evt.title} query={debounced} />
-                    </span>
-                  </span>
-                  <span className="shrink-0 text-[11px] text-[var(--plantivo-text-secondary)]">
-                    {evt.whenLabel}
-                  </span>
-                </button>
-              ))}
-            </section>
-          ) : null}
-
-          {groups && groups.notes.length > 0 ? (
-            <section className="space-y-1">
-              <p className="px-2 text-[11px] font-semibold tracking-wider text-[var(--plantivo-text-secondary)] uppercase">
-                Personal Notes
-              </p>
-              {groups.notes.map((note) => (
-                <button
-                  key={note.id}
-                  type="button"
-                  onClick={() => navigateTo(note.route)}
-                  className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs hover:bg-[var(--plantivo-surface-elevated)]"
-                >
-                  <span className="flex items-center gap-2 font-medium text-[var(--plantivo-text-primary)]">
-                    <StickyNote className="size-3.5 text-[var(--plantivo-accent)]" />
-                    <HighlightMatch text={note.title} query={debounced} />
-                  </span>
-                  {note.pinned ? <StatusBadge status="ACTIVE" label="Pinned" /> : null}
-                </button>
-              ))}
-            </section>
-          ) : null}
+          {!debounced ? entitySections : null}
 
           {groups && groups.modules.length > 0 ? (
             <section className="space-y-1">

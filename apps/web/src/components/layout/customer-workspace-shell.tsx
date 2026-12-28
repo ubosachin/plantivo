@@ -587,16 +587,17 @@ export function CustomerWorkspaceShell({ children }: { children: React.ReactNode
             </div>
 
             {/* Center: Global Search Field Trigger */}
-            <div className="hidden min-w-0 flex-1 justify-center px-2 xl:flex">
+            <div className="hidden shrink-0 justify-center px-1 xl:flex 2xl:min-w-0 2xl:flex-1 2xl:px-2">
               <button
                 type="button"
                 onClick={() => setPaletteOpen(true)}
                 data-testid="workspace-global-search-trigger"
-                className="flex h-9 w-full max-w-[260px] items-center justify-between gap-2 rounded-md border border-[var(--plantivo-border)] bg-[var(--plantivo-surface-elevated)] px-3 text-xs text-[var(--plantivo-text-secondary)] transition-colors hover:border-[var(--plantivo-accent)] 2xl:max-w-sm"
+                className="flex h-9 shrink-0 items-center justify-between gap-2 rounded-md border border-[var(--plantivo-border)] bg-[var(--plantivo-surface-elevated)] px-2.5 text-xs text-[var(--plantivo-text-secondary)] transition-colors hover:border-[var(--plantivo-accent)] 2xl:w-full 2xl:max-w-sm 2xl:px-3"
               >
-                <span className="flex items-center gap-2 truncate">
+                <span className="flex items-center gap-1.5 whitespace-nowrap 2xl:min-w-0">
                   <Search className="size-3.5 shrink-0" />
-                  <span className="truncate">Search pages, tasks, notes...</span>
+                  <span className="2xl:hidden">Search</span>
+                  <span className="hidden truncate 2xl:inline">Search pages, tasks, notes...</span>
                 </span>
                 <kbd className="inline-flex shrink-0 items-center gap-0.5 rounded border border-[var(--plantivo-border)] bg-[var(--plantivo-surface)] px-1.5 py-0.5 text-[10px]">
                   <Command className="size-2.5" />K
@@ -627,7 +628,7 @@ export function CustomerWorkspaceShell({ children }: { children: React.ReactNode
                       size="sm"
                       data-testid="company-switcher-trigger"
                       disabled={switchCompanyMutation.isPending}
-                      className="max-w-[155px] sm:max-w-[210px]"
+                      className="max-w-[155px] sm:max-w-[175px] 2xl:max-w-[215px]"
                     >
                       <OrganizationLogo
                         name={me.activeCompany?.displayName ?? me.tenant.displayName}
@@ -692,9 +693,17 @@ export function CustomerWorkspaceShell({ children }: { children: React.ReactNode
                       className="hidden max-w-[175px] sm:inline-flex"
                     >
                       <Factory className="size-3.5 shrink-0 text-[var(--plantivo-accent)]" />
-                      <span className="truncate text-xs" data-testid="active-plant-label">
+                      <span
+                        className="truncate text-xs"
+                        data-testid="active-plant-label"
+                        title={
+                          plantContext.activePlant
+                            ? `${plantContext.activePlant.name} (${plantContext.activePlant.plantCode})`
+                            : "All Plants"
+                        }
+                      >
                         {plantContext.activePlant
-                          ? `${plantContext.activePlant.plantCode}`
+                          ? `${plantContext.activePlant.name} (${plantContext.activePlant.plantCode})`
                           : "All Plants"}
                       </span>
                       <ChevronDown className="size-3.5 shrink-0 opacity-60" />
@@ -882,10 +891,12 @@ export function CustomerWorkspaceShell({ children }: { children: React.ReactNode
                 onClick={() => logoutMutation.mutate({})}
                 disabled={logoutMutation.isPending}
                 data-testid="logout-btn"
+                aria-label="Sign Out"
+                title="Sign Out"
                 className="px-2.5"
               >
                 <LogOut className="size-3.5" />
-                <span className="hidden xl:inline">Sign Out</span>
+                <span className="hidden 2xl:inline">Sign Out</span>
               </Button>
             </div>
           </div>

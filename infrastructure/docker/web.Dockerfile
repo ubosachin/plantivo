@@ -33,6 +33,8 @@ COPY packages/config ./packages/config
 COPY packages/api-client ./packages/api-client
 COPY packages/ui ./packages/ui
 COPY apps/web ./apps/web
+ARG API_INTERNAL_URL=http://127.0.0.1:4000
+ENV API_INTERNAL_URL=${API_INTERNAL_URL}
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NEXT_STANDALONE=true
 RUN pnpm --filter @plantivo/web... build

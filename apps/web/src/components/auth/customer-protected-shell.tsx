@@ -6,7 +6,12 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import * as React from "react";
 
-import { useLogout, useTenantAuth, useTenantAuthSyncListener } from "../../hooks/use-tenant-auth";
+import {
+  isIntentionalTenantSignOut,
+  useLogout,
+  useTenantAuth,
+  useTenantAuthSyncListener,
+} from "../../hooks/use-tenant-auth";
 import { CustomerWorkspaceShell } from "../layout/customer-workspace-shell";
 
 export function CustomerProtectedShell({ children }: { children: React.ReactNode }) {
@@ -21,6 +26,7 @@ export function CustomerProtectedShell({ children }: { children: React.ReactNode
   useTenantAuthSyncListener(onSessionLost);
 
   React.useEffect(() => {
+    if (isIntentionalTenantSignOut()) return;
     if (isLoading || !isError || !error) return;
     if (error instanceof ApiClientError) {
       if (error.code === "SESSION_EXPIRED" || error.code === "SESSION_REVOKED") {

@@ -8,6 +8,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { Secret, TOTP } from "otpauth";
 import { Pool } from "pg";
 
+import { e2eAdminUrl, e2eTenantUrl } from "./e2e-env.js";
+
 loadDotEnvIfPresent();
 
 const SEED_TENANT_A = "10000000-0000-4000-8000-000000000001";
@@ -93,7 +95,7 @@ test.describe("Phase 3 End-to-End Plantivo Console Suite (Scenarios 1–10)", ()
   const tempFiles: string[] = [];
 
   async function ensureOwnerSignedIn(page: Page) {
-    await page.goto("http://admin.localhost:3001/login", { waitUntil: "networkidle" });
+    await page.goto(e2eAdminUrl("/login"), { waitUntil: "networkidle" });
     await page.getByTestId("console-email-input").fill("platform.owner@plantivo-dev.test");
     await page.getByTestId("console-password-input").fill(e2ePassphrase);
     await page.getByTestId("console-signin-submit-btn").click();
@@ -212,13 +214,13 @@ test.describe("Phase 3 End-to-End Plantivo Console Suite (Scenarios 1–10)", ()
     await page.keyboard.press("Escape");
 
     // Analytics route
-    await page.goto("http://admin.localhost:3001/analytics", { waitUntil: "networkidle" });
+    await page.goto(e2eAdminUrl("/analytics"), { waitUntil: "networkidle" });
     await expect(page.getByTestId("analytics-heading")).toBeVisible();
     await capture(page, "p3-05-analytics.png");
 
     // Tablet & Mobile responsive verification with zero horizontal overflow
     await page.setViewportSize({ width: 768, height: 1024 });
-    await page.goto("http://admin.localhost:3001/dashboard", { waitUntil: "networkidle" });
+    await page.goto(e2eAdminUrl("/dashboard"), { waitUntil: "networkidle" });
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1),
     ).toBe(false);
@@ -245,7 +247,7 @@ test.describe("Phase 3 End-to-End Plantivo Console Suite (Scenarios 1–10)", ()
       if (!ownerStorageState) {
         await ensureOwnerSignedIn(page);
       }
-      await page.goto("http://admin.localhost:3001/organizations", { waitUntil: "networkidle" });
+      await page.goto(e2eAdminUrl("/organizations"), { waitUntil: "networkidle" });
       await expect(page.getByTestId("organizations-heading")).toBeVisible();
       await capture(page, "p3-08-organizations-directory.png");
 
@@ -322,7 +324,7 @@ test.describe("Phase 3 End-to-End Plantivo Console Suite (Scenarios 1–10)", ()
       let firstRecoveryCode = "";
       try {
         await custPage.goto(
-          `http://${provisionedSlug}.localhost:3000/activate-account?token=${encodeURIComponent(custToken)}`,
+          e2eTenantUrl(provisionedSlug, `/activate-account?token=${encodeURIComponent(custToken)}`),
           { waitUntil: "networkidle" },
         );
         await custPage.getByTestId("activate-new-password").fill(custPass);
@@ -373,7 +375,7 @@ test.describe("Phase 3 End-to-End Plantivo Console Suite (Scenarios 1–10)", ()
           timeout: 15000,
         });
 
-        await custPage.goto(`http://${provisionedSlug}.localhost:3000/dashboard`, {
+        await custPage.goto(e2eTenantUrl(provisionedSlug, "/dashboard"), {
           waitUntil: "domcontentloaded",
         });
         await custPage.waitForURL(/\/(login|session-expired|account-restricted)/, {
@@ -389,7 +391,7 @@ test.describe("Phase 3 End-to-End Plantivo Console Suite (Scenarios 1–10)", ()
         await handleReauthIfVisible(page);
         await expect(page.getByText(/Workspace is currently SUSPENDED/i)).toHaveCount(0);
 
-        await custPage.goto(`http://${provisionedSlug}.localhost:3000/login`, {
+        await custPage.goto(e2eTenantUrl(provisionedSlug, "/login"), {
           waitUntil: "networkidle",
         });
         await custPage.getByTestId("input-email").fill(provisionedAdminEmail);
@@ -424,17 +426,17 @@ test.describe("Phase 3 End-to-End Plantivo Console Suite (Scenarios 1–10)", ()
       if (!ownerStorageState) {
         await ensureOwnerSignedIn(page);
       }
-      await page.goto("http://admin.localhost:3001/client-administrators", {
+      await page.goto(e2eAdminUrl("/client-administrators"), {
         waitUntil: "networkidle",
       });
       await expect(page.getByTestId("client-admins-heading")).toBeVisible();
       await capture(page, "p3-18-client-administrators.png");
 
-      await page.goto("http://admin.localhost:3001/subscriptions", { waitUntil: "networkidle" });
+      await page.goto(e2eAdminUrl("/subscriptions"), { waitUntil: "networkidle" });
       await expect(page.getByTestId("subscriptions-heading")).toBeVisible();
       await capture(page, "p3-19-subscriptions.png");
 
-      await page.goto("http://admin.localhost:3001/modules", { waitUntil: "networkidle" });
+      await page.goto(e2eAdminUrl("/modules"), { waitUntil: "networkidle" });
       await expect(page.getByTestId("modules-heading")).toBeVisible();
       await capture(page, "p3-20-modules-registry.png");
 
@@ -442,19 +444,19 @@ test.describe("Phase 3 End-to-End Plantivo Console Suite (Scenarios 1–10)", ()
       await page.waitForURL("**/modules/*");
       await capture(page, "p3-21-module-detail.png");
 
-      await page.goto("http://admin.localhost:3001/entitlements", { waitUntil: "networkidle" });
+      await page.goto(e2eAdminUrl("/entitlements"), { waitUntil: "networkidle" });
       await expect(page.getByTestId("entitlements-heading")).toBeVisible();
       await capture(page, "p3-22-entitlements.png");
 
-      await page.goto("http://admin.localhost:3001/usage", { waitUntil: "networkidle" });
+      await page.goto(e2eAdminUrl("/usage"), { waitUntil: "networkidle" });
       await expect(page.getByTestId("usage-heading")).toBeVisible();
       await capture(page, "p3-23-usage-limits.png");
 
-      await page.goto("http://admin.localhost:3001/domains", { waitUntil: "networkidle" });
+      await page.goto(e2eAdminUrl("/domains"), { waitUntil: "networkidle" });
       await expect(page.getByTestId("domains-heading")).toBeVisible();
       await capture(page, "p3-24-domains-registry.png");
 
-      await page.goto("http://admin.localhost:3001/branding", { waitUntil: "networkidle" });
+      await page.goto(e2eAdminUrl("/branding"), { waitUntil: "networkidle" });
       await expect(page.getByTestId("branding-heading")).toBeVisible();
       await capture(page, "p3-25-branding-overview.png");
     } finally {
@@ -472,7 +474,7 @@ test.describe("Phase 3 End-to-End Plantivo Console Suite (Scenarios 1–10)", ()
         await ensureOwnerSignedIn(page);
       }
       // Team Directory & Permissions Matrix & Invite Auditor
-      await page.goto("http://admin.localhost:3001/team", { waitUntil: "networkidle" });
+      await page.goto(e2eAdminUrl("/team"), { waitUntil: "networkidle" });
       await expect(page.getByTestId("team-heading")).toBeVisible();
       await capture(page, "p3-26-platform-team.png");
 
@@ -505,10 +507,9 @@ test.describe("Phase 3 End-to-End Plantivo Console Suite (Scenarios 1–10)", ()
       const auditorCtx = await browser.newContext();
       const aPage = await auditorCtx.newPage();
       try {
-        await aPage.goto(
-          `http://admin.localhost:3001/activate-account?token=${encodeURIComponent(invToken)}`,
-          { waitUntil: "networkidle" },
-        );
+        await aPage.goto(e2eAdminUrl(`/activate-account?token=${encodeURIComponent(invToken)}`), {
+          waitUntil: "networkidle",
+        });
         await aPage.getByTestId("console-activate-new-password").fill(e2ePassphrase);
         await aPage.getByTestId("console-activate-confirm-password").fill(e2ePassphrase);
         await aPage.getByTestId("console-activate-submit-btn").click();
@@ -525,7 +526,7 @@ test.describe("Phase 3 End-to-End Plantivo Console Suite (Scenarios 1–10)", ()
         await expect(aPage.getByTestId("console-role-badge")).toHaveText("PLATFORM_AUDITOR");
         await expect(aPage.getByTestId("dashboard-create-org-btn")).toHaveCount(0);
 
-        await aPage.goto("http://admin.localhost:3001/organizations/new", {
+        await aPage.goto(e2eAdminUrl("/organizations/new"), {
           waitUntil: "networkidle",
         });
         await expect(aPage.getByText("Access Restricted")).toBeVisible();
@@ -535,43 +536,43 @@ test.describe("Phase 3 End-to-End Plantivo Console Suite (Scenarios 1–10)", ()
       }
 
       // Reports preview + export CSV/XLSX
-      await page.goto("http://admin.localhost:3001/reports", { waitUntil: "networkidle" });
+      await page.goto(e2eAdminUrl("/reports"), { waitUntil: "networkidle" });
       await expect(page.getByTestId("reports-heading")).toBeVisible();
       await page.getByTestId("export-xlsx-btn").click();
       await expect(page.getByTestId("report-download-link")).toBeVisible({ timeout: 15000 });
       await capture(page, "p3-29-operational-reports.png");
 
       // Notifications, Security Centre, Audit Logs, System Health, Jobs, Settings, Profile
-      await page.goto("http://admin.localhost:3001/notifications", { waitUntil: "networkidle" });
+      await page.goto(e2eAdminUrl("/notifications"), { waitUntil: "networkidle" });
       await expect(page.getByTestId("notifications-heading")).toBeVisible();
       await capture(page, "p3-31-notifications.png");
 
-      await page.goto("http://admin.localhost:3001/security", { waitUntil: "networkidle" });
+      await page.goto(e2eAdminUrl("/security"), { waitUntil: "networkidle" });
       await expect(page.getByTestId("security-centre-heading")).toBeVisible();
       await capture(page, "p3-32-security-centre.png");
 
-      await page.goto("http://admin.localhost:3001/audit-logs", { waitUntil: "networkidle" });
+      await page.goto(e2eAdminUrl("/audit-logs"), { waitUntil: "networkidle" });
       await expect(page.getByTestId("audit-logs-heading")).toBeVisible();
       await capture(page, "p3-33-audit-logs.png");
       await page.getByRole("button", { name: "Inspect" }).first().click();
       await capture(page, "p3-34-audit-detail.png");
       await page.keyboard.press("Escape");
 
-      await page.goto("http://admin.localhost:3001/system/health", { waitUntil: "networkidle" });
+      await page.goto(e2eAdminUrl("/system/health"), { waitUntil: "networkidle" });
       await expect(page.getByTestId("system-health-heading")).toBeVisible();
       await capture(page, "p3-30-system-health.png");
 
-      await page.goto("http://admin.localhost:3001/system/jobs", { waitUntil: "networkidle" });
+      await page.goto(e2eAdminUrl("/system/jobs"), { waitUntil: "networkidle" });
       await expect(page.getByTestId("background-jobs-heading")).toBeVisible();
       await capture(page, "p3-35-background-jobs.png");
 
-      await page.goto("http://admin.localhost:3001/settings/platform", {
+      await page.goto(e2eAdminUrl("/settings/platform"), {
         waitUntil: "networkidle",
       });
       await expect(page.getByTestId("platform-settings-heading")).toBeVisible();
       await capture(page, "p3-36-platform-settings.png");
 
-      await page.goto("http://admin.localhost:3001/profile", { waitUntil: "networkidle" });
+      await page.goto(e2eAdminUrl("/profile"), { waitUntil: "networkidle" });
       await expect(page.getByTestId("profile-heading")).toBeVisible();
     } finally {
       await ownerCtx.close();

@@ -3,6 +3,8 @@ import path from "node:path";
 
 import { expect, test, type Page } from "@playwright/test";
 
+import { e2eAdminLocalhostUrl, e2eApiUrl, e2eTenantUrl, e2eWebUrl } from "./e2e-env.js";
+
 const screenshotDir = process.env["E2E_SCREENSHOT_DIR"] || "";
 
 async function maybeCapture(page: Page, fileName: string) {
@@ -18,7 +20,7 @@ test.describe("Test Group J — Plantivo Web, Console & End-to-End API Integrati
     const pageErrors: string[] = [];
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
-    await page.goto("http://localhost:3000", { waitUntil: "networkidle" });
+    await page.goto(e2eWebUrl("/"), { waitUntil: "networkidle" });
 
     await expect(page.getByText("PLANTIVO", { exact: true }).first()).toBeVisible();
     await expect(page.getByText("One Platform. Every Operation.")).toBeVisible();
@@ -44,19 +46,19 @@ test.describe("Test Group J — Plantivo Web, Console & End-to-End API Integrati
   test("resolves distinct tenant white-label branding across subdomains and warns on unknown tenant", async ({
     page,
   }) => {
-    await page.goto("http://demo-manufacturing.localhost:3000", { waitUntil: "networkidle" });
+    await page.goto(e2eTenantUrl("demo-manufacturing"), { waitUntil: "networkidle" });
     await expect(page.getByTestId("branding-display-name")).toHaveText(
       "Plantivo Demo Manufacturing",
     );
     await expect(page.getByTestId("branding-tenant-slug")).toHaveText("demo-manufacturing");
     await maybeCapture(page, "web-tenant-a.png");
 
-    await page.goto("http://demo-industries.localhost:3000", { waitUntil: "networkidle" });
+    await page.goto(e2eTenantUrl("demo-industries"), { waitUntil: "networkidle" });
     await expect(page.getByTestId("branding-display-name")).toHaveText("Plantivo Demo Industries");
     await expect(page.getByTestId("branding-tenant-slug")).toHaveText("demo-industries");
     await maybeCapture(page, "web-tenant-b.png");
 
-    await page.goto("http://unknown-tenant.localhost:3000", { waitUntil: "networkidle" });
+    await page.goto(e2eTenantUrl("unknown-tenant"), { waitUntil: "networkidle" });
     await expect(page.getByText("Unknown Tenant Hostname")).toBeVisible();
     await expect(page.getByTestId("branding-display-name")).toHaveText("Plantivo");
     await expect(page.getByTestId("branding-tenant-slug")).toHaveText("none (platform default)");
@@ -65,7 +67,7 @@ test.describe("Test Group J — Plantivo Web, Console & End-to-End API Integrati
   test("displays error state when backend is unavailable and recovers on retry", async ({
     page,
   }) => {
-    await page.goto("http://localhost:3000", { waitUntil: "networkidle" });
+    await page.goto(e2eWebUrl("/"), { waitUntil: "networkidle" });
 
     let blockBackend = true;
     await page.route("**/api/v1/**", async (route) => {
@@ -91,7 +93,7 @@ test.describe("Test Group J — Plantivo Web, Console & End-to-End API Integrati
     const pageErrors: string[] = [];
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
-    await page.goto("http://localhost:3001", { waitUntil: "networkidle" });
+    await page.goto(e2eAdminLocalhostUrl("/"), { waitUntil: "networkidle" });
     await expect(
       page.getByRole("heading", { name: "Plantivo Console — Platform Administration" }),
     ).toBeVisible();
@@ -114,19 +116,19 @@ test.describe("Test Group J — Plantivo Web, Console & End-to-End API Integrati
       "/api/v1/tenant/entitlements",
       "/api/v1/tenant/usage",
     ]) {
-      const res = await request.get(`http://127.0.0.1:4000${pathName}`);
+      const res = await request.get(e2eApiUrl(pathName));
       expect(res.status()).toBe(401);
     }
 
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("http://localhost:3000", { waitUntil: "networkidle" });
+    await page.goto(e2eWebUrl("/"), { waitUntil: "networkidle" });
     const overflowWeb = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
     );
     expect(overflowWeb).toBe(false);
     await maybeCapture(page, "web-mobile.png");
 
-    await page.goto("http://localhost:3001", { waitUntil: "networkidle" });
+    await page.goto(e2eAdminLocalhostUrl("/"), { waitUntil: "networkidle" });
     const overflowAdmin = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
     );

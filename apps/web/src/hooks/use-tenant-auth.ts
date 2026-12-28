@@ -9,6 +9,12 @@ import * as React from "react";
 
 const CHALLENGE_STORAGE_KEY = "plantivo_tenant_auth_challenge";
 const AUTH_BROADCAST_CHANNEL = "plantivo-erp-auth-sync";
+const TAB_SYNC_CLIENT_ID = `tab-${Math.random().toString(36).slice(2)}-${Date.now()}`;
+let intentionalTenantSignOut = false;
+
+export function isIntentionalTenantSignOut(): boolean {
+  return intentionalTenantSignOut;
+}
 
 export interface StoredTenantChallengeState {
   step: AuthStepResponse;
@@ -54,7 +60,7 @@ export function broadcastTenantAuthSync(
   if (typeof window === "undefined") return;
   if ("BroadcastChannel" in window) {
     const ch = new BroadcastChannel(AUTH_BROADCAST_CHANNEL);
-    ch.postMessage({ type: event, ts: Date.now() });
+    ch.postMessage({ type: event, senderId: TAB_SYNC_CLIENT_ID, ts: Date.now() });
     ch.close();
   }
 }
@@ -66,9 +72,11 @@ export function useTenantAuthSyncListener(onSessionLost: () => void) {
   React.useEffect(() => {
     if (typeof window === "undefined" || !("BroadcastChannel" in window)) return;
     const ch = new BroadcastChannel(AUTH_BROADCAST_CHANNEL);
-    ch.onmessage = (evt: MessageEvent<{ type?: string }>) => {
+    ch.onmessage = (evt: MessageEvent<{ type?: string; senderId?: string }>) => {
+      if (evt.data?.senderId === TAB_SYNC_CLIENT_ID) return;
       const kind = evt.data?.type;
       if (kind === "LOGOUT" || kind === "SESSION_REVOKED") {
+        if (intentionalTenantSignOut) return;
         queryClient.clear();
         getTenantApiClient().invalidateCsrf("TENANT");
         onSessionLost();
@@ -152,6 +160,7 @@ export function useLogin() {
     mutationFn: async (body: Parameters<PlantivoApiClient["tenantAuth"]["login"]>[0]) =>
       (await api.tenantAuth.login(body)).data,
     onSuccess: async (step) => {
+      intentionalTenantSignOut = false;
       if (step.step === "AUTHENTICATED" || step.step === "SUBSCRIPTION_EXPIRED") {
         clearTenantChallengeState();
         queryClient.clear();
@@ -174,9 +183,13 @@ export function useLogout() {
       }
       return (await api.tenantAuth.logout()).data;
     },
+    onMutate: async () => {
+      intentionalTenantSignOut = true;
+      await queryClient.cancelQueries();
+    },
     onSettled: () => {
       clearTenantChallengeState();
-      queryClient.clear();
+      queryClient.removeQueries();
       api.invalidateCsrf("TENANT");
       broadcastTenantAuthSync("LOGOUT");
       router.replace("/login");

@@ -24,7 +24,7 @@
     "test": "pnpm test:unit && pnpm test:integration",
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
-    "test:e2e": "playwright test",
+    "test:e2e": "tsx scripts/e2e/run-e2e.ts",
     "test:coverage": "vitest run --coverage",
     "db:generate": "pnpm --filter @plantivo/database db:generate",
     "db:migrate": "pnpm --filter @plantivo/database db:migrate",
@@ -42,7 +42,8 @@
     "docker:up": "docker-compose up -d --build",
     "docker:down": "docker-compose down",
     "docker:logs": "docker-compose logs -f --tail=100",
-    "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+    "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "verify:full": "pnpm verify && pnpm tenant:verify && pnpm test:e2e && pnpm audit --prod && pnpm db:restore:test && pnpm build"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

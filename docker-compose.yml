@@ -134,6 +134,8 @@ services:
     build:
       context: .
       dockerfile: infrastructure/docker/web.Dockerfile
+      args:
+        API_INTERNAL_URL: http://api:4000
     depends_on:
       api:
         condition: service_healthy
@@ -154,6 +156,8 @@ services:
     build:
       context: .
       dockerfile: infrastructure/docker/admin.Dockerfile
+      args:
+        API_INTERNAL_URL: http://api:4000
     depends_on:
       api:
         condition: service_healthy

@@ -8,6 +8,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { Secret, TOTP } from "otpauth";
 import { Pool } from "pg";
 
+import { e2eAdminUrl, e2eTenantUrl } from "./e2e-env.js";
+
 loadDotEnvIfPresent();
 
 const SEED_TENANT_A = "10000000-0000-4000-8000-000000000001";
@@ -141,7 +143,7 @@ test.describe("Phase 2 End-to-End Authentication, MFA, Isolation & Device Flows"
     const pageErrors: string[] = [];
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
-    await page.goto("http://admin.localhost:3001/login", { waitUntil: "networkidle" });
+    await page.goto(e2eAdminUrl("/login"), { waitUntil: "networkidle" });
     await expect(page.getByText("Sign in to Platform Administration")).toBeVisible();
     await expect(page.getByText("Organization code")).toHaveCount(0);
     await maybeCapture(page, "console-login-desktop.png");
@@ -176,7 +178,7 @@ test.describe("Phase 2 End-to-End Authentication, MFA, Isolation & Device Flows"
     await expect(page.getByTestId("console-role-badge")).toHaveText("PLATFORM_OWNER");
     await maybeCapture(page, "console-dashboard.png");
 
-    await page.goto("http://admin.localhost:3001/settings/security", { waitUntil: "networkidle" });
+    await page.goto(e2eAdminUrl("/settings/security"), { waitUntil: "networkidle" });
     await expect(page.getByText("Mandatory Platform MFA")).toBeVisible();
     await expect(page.getByRole("button", { name: "Disable MFA" })).toHaveCount(0);
     await maybeCapture(page, "console-security.png");
@@ -189,7 +191,7 @@ test.describe("Phase 2 End-to-End Authentication, MFA, Isolation & Device Flows"
     const pageErrors: string[] = [];
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
-    await page.goto("http://demo-manufacturing.localhost:3000/login", { waitUntil: "networkidle" });
+    await page.goto(e2eTenantUrl("demo-manufacturing", "/login"), { waitUntil: "networkidle" });
     await expect(page.getByTestId("auth-card-title")).toHaveText(
       "Welcome to Plantivo Demo Manufacturing",
     );
@@ -207,14 +209,14 @@ test.describe("Phase 2 End-to-End Authentication, MFA, Isolation & Device Flows"
     await page.setViewportSize({ width: 1280, height: 800 });
 
     // Tenant B renders distinct branding
-    await page.goto("http://demo-industries.localhost:3000/login", { waitUntil: "networkidle" });
+    await page.goto(e2eTenantUrl("demo-industries", "/login"), { waitUntil: "networkidle" });
     await expect(page.getByTestId("auth-card-title")).toHaveText(
       "Welcome to Plantivo Demo Industries",
     );
     await maybeCapture(page, "customer-tenant-b-login.png");
 
     // Employee ID login on Tenant A subdomain
-    await page.goto("http://demo-manufacturing.localhost:3000/login", { waitUntil: "networkidle" });
+    await page.goto(e2eTenantUrl("demo-manufacturing", "/login"), { waitUntil: "networkidle" });
     await page.getByTestId("tab-employee-login").click();
     await expect(page.getByTestId("input-org-code")).toHaveCount(0);
     await page.getByTestId("input-employee-code").fill("EMP-A1-001");
@@ -234,7 +236,7 @@ test.describe("Phase 2 End-to-End Authentication, MFA, Isolation & Device Flows"
   test("Scenario 3 & 4: Central multi-tenant selection -> cross-host handoff -> company switching", async ({
     page,
   }) => {
-    await page.goto("http://app.localhost:3000/login", { waitUntil: "networkidle" });
+    await page.goto(e2eTenantUrl("app", "/login"), { waitUntil: "networkidle" });
     await expect(page.getByTestId("auth-card-title")).toHaveText("Welcome back");
 
     await page.getByTestId("input-email").fill("multi.tenant@plantivo-dev.test");
@@ -252,8 +254,8 @@ test.describe("Phase 2 End-to-End Authentication, MFA, Isolation & Device Flows"
     await maybeCapture(page, "customer-select-company.png");
     await page.getByTestId("company-card-SYN-CO-A1").click();
 
-    // Expect cross-host handoff onto demo-manufacturing.localhost:3000 cleanly
-    await page.waitForURL("http://demo-manufacturing.localhost:3000/dashboard", { timeout: 20000 });
+    // Expect cross-host handoff onto demo-manufacturing subdomain cleanly
+    await page.waitForURL(e2eTenantUrl("demo-manufacturing", "/dashboard"), { timeout: 20000 });
     expect(page.url()).not.toContain("handoff=");
     await expect(page.getByTestId("dashboard-company-code")).toContainText("SYN-CO-A1");
 
@@ -274,7 +276,7 @@ test.describe("Phase 2 End-to-End Authentication, MFA, Isolation & Device Flows"
 
     try {
       for (const p of [p1, p2]) {
-        await p.goto("http://demo-manufacturing.localhost:3000/login", {
+        await p.goto(e2eTenantUrl("demo-manufacturing", "/login"), {
           waitUntil: "networkidle",
         });
         await p.getByTestId("input-email").fill("operator.a1@plantivo-dev.test");
@@ -283,7 +285,7 @@ test.describe("Phase 2 End-to-End Authentication, MFA, Isolation & Device Flows"
         await p.waitForURL("**/dashboard");
       }
 
-      await p1.goto("http://demo-manufacturing.localhost:3000/settings/sessions", {
+      await p1.goto(e2eTenantUrl("demo-manufacturing", "/settings/sessions"), {
         waitUntil: "networkidle",
       });
       await expect(p1.getByTestId("current-session-badge")).toBeVisible();
@@ -310,7 +312,7 @@ test.describe("Phase 2 End-to-End Authentication, MFA, Isolation & Device Flows"
       await p2.waitForURL(/\/(session-expired|login)/, { timeout: 15000 });
 
       // Context 1 inspects Login History table cleanly
-      await p1.goto("http://demo-manufacturing.localhost:3000/settings/login-history", {
+      await p1.goto(e2eTenantUrl("demo-manufacturing", "/settings/login-history"), {
         waitUntil: "networkidle",
       });
       await expect(p1.getByText("SIGN_IN_SUCCEEDED").first()).toBeVisible();
@@ -325,7 +327,7 @@ test.describe("Phase 2 End-to-End Authentication, MFA, Isolation & Device Flows"
     page,
   }) => {
     const startTs = Date.now();
-    await page.goto("http://demo-manufacturing.localhost:3000/forgot-password", {
+    await page.goto(e2eTenantUrl("demo-manufacturing", "/forgot-password"), {
       waitUntil: "networkidle",
     });
     await maybeCapture(page, "customer-forgot-password.png");
@@ -346,7 +348,7 @@ test.describe("Phase 2 End-to-End Authentication, MFA, Isolation & Device Flows"
 
     // Opening reset link AND reloading MUST NOT auto-consume the reset token
     await page.goto(
-      `http://demo-manufacturing.localhost:3000/reset-password?token=${encodeURIComponent(token)}`,
+      e2eTenantUrl("demo-manufacturing", `/reset-password?token=${encodeURIComponent(token)}`),
       { waitUntil: "networkidle" },
     );
     await page.reload({ waitUntil: "networkidle" });
@@ -366,7 +368,7 @@ test.describe("Phase 2 End-to-End Authentication, MFA, Isolation & Device Flows"
     await page.waitForURL("**/dashboard");
 
     // Restore original E2E passphrase cleanly via Security Settings
-    await page.goto("http://demo-manufacturing.localhost:3000/settings/security", {
+    await page.goto(e2eTenantUrl("demo-manufacturing", "/settings/security"), {
       waitUntil: "networkidle",
     });
     await page.locator("#change-current-pw").fill(rotated);
@@ -408,7 +410,10 @@ test.describe("Phase 2 End-to-End Authentication, MFA, Isolation & Device Flows"
     const inviteToken = mail.text.match(/token=([A-Za-z0-9_-]+)/)?.[1] ?? "";
 
     await page.goto(
-      `http://demo-manufacturing.localhost:3000/activate-account?token=${encodeURIComponent(inviteToken)}`,
+      e2eTenantUrl(
+        "demo-manufacturing",
+        `/activate-account?token=${encodeURIComponent(inviteToken)}`,
+      ),
       { waitUntil: "networkidle" },
     );
     await expect(page.getByText("E2E Provisioned Admin")).toBeVisible();
@@ -444,7 +449,7 @@ test.describe("Phase 2 End-to-End Authentication, MFA, Isolation & Device Flows"
     const anonCtx = await browser.newContext();
     const anonPage = await anonCtx.newPage();
     try {
-      await anonPage.goto("http://demo-manufacturing.localhost:3000/dashboard", {
+      await anonPage.goto(e2eTenantUrl("demo-manufacturing", "/dashboard"), {
         waitUntil: "networkidle",
       });
       await anonPage.waitForURL("**/login");
@@ -452,8 +457,8 @@ test.describe("Phase 2 End-to-End Authentication, MFA, Isolation & Device Flows"
       await anonCtx.close();
     }
 
-    // 2. Sign into Platform Console on admin.localhost:3001 via MFA verification screen
-    await page.goto("http://admin.localhost:3001/login", { waitUntil: "networkidle" });
+    // 2. Sign into Platform Console via MFA verification screen
+    await page.goto(e2eAdminUrl("/login"), { waitUntil: "networkidle" });
     await page.getByTestId("console-email-input").fill("platform.owner@plantivo-dev.test");
     await page.getByTestId("console-password-input").fill(e2ePassphrase);
     await page.getByTestId("console-signin-submit-btn").click();
@@ -478,8 +483,8 @@ test.describe("Phase 2 End-to-End Authentication, MFA, Isolation & Device Flows"
     await page.waitForURL("**/dashboard");
     await expect(page.getByTestId("console-dashboard-heading")).toBeVisible();
 
-    // 3. In the EXACT SAME browser context, sign into Customer ERP on demo-manufacturing.localhost:3000
-    await page.goto("http://demo-manufacturing.localhost:3000/login", { waitUntil: "networkidle" });
+    // 3. In the EXACT SAME browser context, sign into Customer ERP on demo-manufacturing subdomain
+    await page.goto(e2eTenantUrl("demo-manufacturing", "/login"), { waitUntil: "networkidle" });
     await page.getByTestId("input-email").fill("operator.a1@plantivo-dev.test");
     await page.getByTestId("input-password").fill(e2ePassphrase);
     await page.getByTestId("signin-submit-btn").click();
@@ -489,12 +494,12 @@ test.describe("Phase 2 End-to-End Authentication, MFA, Isolation & Device Flows"
     );
 
     // 4. Revisit Console dashboard — Platform Console session stays intact alongside Customer ERP session!
-    await page.goto("http://admin.localhost:3001/dashboard", { waitUntil: "networkidle" });
+    await page.goto(e2eAdminUrl("/dashboard"), { waitUntil: "networkidle" });
     await expect(page.getByTestId("console-dashboard-heading")).toBeVisible();
     await expect(page.getByTestId("console-role-badge")).toHaveText("PLATFORM_OWNER");
 
     // 5. Revisit Customer ERP dashboard — stays intact too!
-    await page.goto("http://demo-manufacturing.localhost:3000/dashboard", {
+    await page.goto(e2eTenantUrl("demo-manufacturing", "/dashboard"), {
       waitUntil: "networkidle",
     });
     await expect(page.getByTestId("dashboard-heading")).toContainText(
@@ -505,19 +510,19 @@ test.describe("Phase 2 End-to-End Authentication, MFA, Isolation & Device Flows"
   test("Scenario 9: Restricted account and expired subscription security pages", async ({
     page,
   }) => {
-    await page.goto("http://demo-manufacturing.localhost:3000/account-restricted", {
+    await page.goto(e2eTenantUrl("demo-manufacturing", "/account-restricted"), {
       waitUntil: "networkidle",
     });
     await expect(page.getByTestId("account-restricted-alert")).toBeVisible();
     await expect(page.getByRole("link", { name: "Return to Sign In" })).toBeVisible();
 
-    await page.goto("http://demo-manufacturing.localhost:3000/subscription-expired", {
+    await page.goto(e2eTenantUrl("demo-manufacturing", "/subscription-expired"), {
       waitUntil: "networkidle",
     });
     await expect(page.getByTestId("subscription-expired-alert")).toBeVisible();
     await expect(page.getByRole("link", { name: "Account Security Settings" })).toBeVisible();
 
-    await page.goto("http://admin.localhost:3001/account-restricted", {
+    await page.goto(e2eAdminUrl("/account-restricted"), {
       waitUntil: "networkidle",
     });
     await expect(page.getByText(/suspended|restricted|control plane/i).first()).toBeVisible();

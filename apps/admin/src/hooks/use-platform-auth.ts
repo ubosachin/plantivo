@@ -9,6 +9,7 @@ import * as React from "react";
 
 const CHALLENGE_STORAGE_KEY = "plantivo_platform_auth_challenge";
 const AUTH_BROADCAST_CHANNEL = "plantivo-console-auth-sync";
+const TAB_SYNC_CLIENT_ID = `tab-${Math.random().toString(36).slice(2)}-${Date.now()}`;
 
 export function savePlatformChallengeState(step: AuthStepResponse) {
   if (typeof window === "undefined") return;
@@ -47,7 +48,7 @@ export function broadcastPlatformAuthSync(event: "LOGIN" | "LOGOUT" | "SESSION_R
   if (typeof window === "undefined") return;
   if ("BroadcastChannel" in window) {
     const ch = new BroadcastChannel(AUTH_BROADCAST_CHANNEL);
-    ch.postMessage({ type: event, ts: Date.now() });
+    ch.postMessage({ type: event, senderId: TAB_SYNC_CLIENT_ID, ts: Date.now() });
     ch.close();
   }
 }
@@ -59,7 +60,8 @@ export function usePlatformAuthSyncListener(onSessionLost: () => void) {
   React.useEffect(() => {
     if (typeof window === "undefined" || !("BroadcastChannel" in window)) return;
     const ch = new BroadcastChannel(AUTH_BROADCAST_CHANNEL);
-    ch.onmessage = (evt: MessageEvent<{ type?: string }>) => {
+    ch.onmessage = (evt: MessageEvent<{ type?: string; senderId?: string }>) => {
+      if (evt.data?.senderId === TAB_SYNC_CLIENT_ID) return;
       const kind = evt.data?.type;
       if (kind === "LOGOUT" || kind === "SESSION_REVOKED") {
         queryClient.clear();
@@ -121,9 +123,12 @@ export function useLogout() {
       }
       return (await api.platformAuth.logout()).data;
     },
+    onMutate: async () => {
+      await queryClient.cancelQueries();
+    },
     onSettled: () => {
       clearPlatformChallengeState();
-      queryClient.clear();
+      queryClient.removeQueries();
       api.invalidateCsrf("PLATFORM");
       broadcastPlatformAuthSync("LOGOUT");
       router.replace("/login");

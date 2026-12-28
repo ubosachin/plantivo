@@ -8,6 +8,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { Secret, TOTP } from "otpauth";
 import { Pool } from "pg";
 
+import { e2eAdminUrl, e2eTenantUrl } from "./e2e-env.js";
+
 loadDotEnvIfPresent();
 
 const SEED_TENANT_A = "10000000-0000-4000-8000-000000000001";
@@ -15,20 +17,20 @@ const SEED_TENANT_B = "10000000-0000-4000-8000-000000000002";
 
 const screenshotDir = process.env["E2E_SCREENSHOT_DIR"] || "";
 
-async function capture(page: Page, fileName: string) {
+async function capture(page: Page, fileName: string, fullPage = true) {
   if (!screenshotDir) return;
   fs.mkdirSync(screenshotDir, { recursive: true });
-  await page.screenshot({ path: path.join(screenshotDir, fileName), fullPage: true });
+  await page.screenshot({ path: path.join(screenshotDir, fileName), fullPage });
 }
 
-function generateTotp(manualKey: string, issuer = "Plantivo"): string {
+function generateTotp(manualKey: string, issuer = "Plantivo", offsetSteps = 0): string {
   return new TOTP({
     issuer,
     algorithm: "SHA1",
     digits: 6,
     period: 30,
     secret: Secret.fromBase32(manualKey),
-  }).generate();
+  }).generate({ timestamp: Date.now() + offsetSteps * 30_000 });
 }
 
 async function fillOtpDigits(page: Page, code: string) {
@@ -50,6 +52,7 @@ test.describe("Phase 4 End-to-End Customer ERP Workspace Suite (Scenarios 1–10
   const e2ePassphrase = `E2eWorkspace-${crypto.randomBytes(8).toString("base64url")}!2026`;
 
   let adminAMfaKey = "";
+  const adminARecoveryCodes: string[] = [];
   let ownerMfaKey = "";
 
   test.beforeAll(async () => {
@@ -131,7 +134,9 @@ test.describe("Phase 4 End-to-End Customer ERP Workspace Suite (Scenarios 1–10
     page: Page,
     params: { host: string; email: string; companyCode?: string },
   ) {
-    await page.goto(`http://${params.host}:3000/login`, { waitUntil: "networkidle" });
+    await page.goto(e2eTenantUrl(params.host.replace(/\.localhost$/, ""), "/login"), {
+      waitUntil: "networkidle",
+    });
     await page.getByTestId("input-email").fill(params.email);
     await page.getByTestId("input-password").fill(e2ePassphrase);
     await page.getByTestId("signin-submit-btn").click();
@@ -144,13 +149,33 @@ test.describe("Phase 4 End-to-End Customer ERP Workspace Suite (Scenarios 1–10
       adminAMfaKey = (await page.getByTestId("mfa-manual-key").textContent())?.trim() ?? "";
       await fillOtpDigits(page, generateTotp(adminAMfaKey, cfg.MFA_ISSUER));
       await page.getByTestId("mfa-confirm-submit-btn").click();
+      await expect(page.getByTestId("recovery-codes-grid")).toBeVisible();
+      const codes = await page.getByTestId("recovery-codes-grid").locator("code").allTextContents();
+      adminARecoveryCodes.push(...codes.map((c) => c.trim()).filter(Boolean));
       await page.getByLabel("I have saved these recovery codes in a secure location.").check();
       await page.getByTestId("mfa-enrollment-continue-btn").click();
       await page.waitForURL(/\/(select-company|dashboard)/, { timeout: 15000 });
     } else if (page.url().includes("/auth/mfa/verify")) {
-      await fillOtpDigits(page, generateTotp(adminAMfaKey, cfg.MFA_ISSUER));
-      await page.getByTestId("mfa-verify-submit-btn").click();
-      await page.waitForURL(/\/(select-company|dashboard)/, { timeout: 15000 });
+      let verified = false;
+      for (const offset of [0, 1]) {
+        await fillOtpDigits(page, generateTotp(adminAMfaKey, cfg.MFA_ISSUER, offset));
+        await page.getByTestId("mfa-verify-submit-btn").click();
+        try {
+          await page.waitForURL(/\/(select-company|dashboard)/, { timeout: 4000 });
+          verified = true;
+          break;
+        } catch {
+          // Retry with adjacent valid TOTP step or single-use recovery code
+        }
+      }
+      if (!verified && adminARecoveryCodes.length > 0) {
+        const rc = adminARecoveryCodes.shift()!;
+        await page.getByTestId("use-recovery-code-link").click();
+        await page.waitForURL("**/auth/mfa/recovery", { timeout: 10000 });
+        await page.getByTestId("recovery-code-input").fill(rc);
+        await page.getByTestId("recovery-submit-btn").click();
+        await page.waitForURL(/\/(select-company|dashboard)/, { timeout: 15000 });
+      }
     }
 
     if (page.url().includes("/select-company")) {
@@ -185,7 +210,7 @@ test.describe("Phase 4 End-to-End Customer ERP Workspace Suite (Scenarios 1–10
       await capture(page, "p4-05-sidebar-expanded.png");
 
       // Create private note in SYN-CO-A1 before switching companies (Scenario 7 isolation check)
-      await page.goto("http://demo-manufacturing.localhost:3000/workspace/notes", {
+      await page.goto(e2eTenantUrl("demo-manufacturing", "/workspace/notes"), {
         waitUntil: "networkidle",
       });
       await page.getByTestId("new-note-btn").click();
@@ -195,7 +220,7 @@ test.describe("Phase 4 End-to-End Customer ERP Workspace Suite (Scenarios 1–10
       await expect(page.getByText("Company A1 Confidential Memo")).toBeVisible();
 
       // Return to Dashboard & test sidebar collapse
-      await page.goto("http://demo-manufacturing.localhost:3000/dashboard", {
+      await page.goto(e2eTenantUrl("demo-manufacturing", "/dashboard"), {
         waitUntil: "networkidle",
       });
       await page.getByTestId("sidebar-collapse-btn").click();
@@ -212,18 +237,23 @@ test.describe("Phase 4 End-to-End Customer ERP Workspace Suite (Scenarios 1–10
       // Dark mode toggle on Dashboard
       await page.getByTestId("workspace-theme-toggle-btn").click();
       await expect(page.locator("html")).toHaveClass(/dark/);
+      await expect(page.getByTestId("kpi-open-tasks")).toHaveCSS(
+        "background-color",
+        "rgb(19, 33, 38)",
+      );
+      await page.waitForTimeout(250);
       await capture(page, "p4-02-dashboard-dark-mode.png");
       await page.getByTestId("workspace-theme-toggle-btn").click();
 
       // Module Launcher (27 modules, admin overview eligible)
-      await page.goto("http://demo-manufacturing.localhost:3000/workspace/modules", {
+      await page.goto(e2eTenantUrl("demo-manufacturing", "/workspace/modules"), {
         waitUntil: "networkidle",
       });
-      await expect(page.getByTestId("modules-page-heading")).toBeVisible();
+      await expect(page.getByTestId("module-launcher-heading")).toBeVisible();
       await capture(page, "p4-10-module-launcher.png");
 
       // Responsive viewports matrix (Scenario 8 & Section 39)
-      await page.goto("http://demo-manufacturing.localhost:3000/dashboard", {
+      await page.goto(e2eTenantUrl("demo-manufacturing", "/dashboard"), {
         waitUntil: "networkidle",
       });
       for (const vp of [
@@ -257,9 +287,11 @@ test.describe("Phase 4 End-to-End Customer ERP Workspace Suite (Scenarios 1–10
       await expect(page.getByTestId("dashboard-company-code")).toContainText("SYN-CO-A2", {
         timeout: 15000,
       });
+      await expect(page.getByText("No active personal tasks")).toBeVisible({ timeout: 15000 });
+      await expect(page.getByTestId("kpi-open-tasks")).toContainText("0");
       await capture(page, "p4-31-empty-dashboard-state.png");
 
-      await page.goto("http://demo-manufacturing.localhost:3000/workspace/notes", {
+      await page.goto(e2eTenantUrl("demo-manufacturing", "/workspace/notes"), {
         waitUntil: "networkidle",
       });
       await expect(page.getByText("Company A1 Confidential Memo")).toHaveCount(0);
@@ -297,14 +329,14 @@ test.describe("Phase 4 End-to-End Customer ERP Workspace Suite (Scenarios 1–10
       await page.keyboard.press("Escape");
 
       // My Workspace
-      await page.goto("http://demo-manufacturing.localhost:3000/workspace", {
+      await page.goto(e2eTenantUrl("demo-manufacturing", "/workspace"), {
         waitUntil: "networkidle",
       });
       await expect(page.getByTestId("my-workspace-heading")).toBeVisible();
       await capture(page, "p4-14-my-workspace.png");
 
       // Create Task Form & Task Detail
-      await page.goto("http://demo-manufacturing.localhost:3000/tasks/new", {
+      await page.goto(e2eTenantUrl("demo-manufacturing", "/tasks/new"), {
         waitUntil: "networkidle",
       });
       const todayYmd = new Date().toISOString().slice(0, 10);
@@ -316,10 +348,13 @@ test.describe("Phase 4 End-to-End Customer ERP Workspace Suite (Scenarios 1–10
       await page.getByTestId("task-submit-btn").click();
       await page.waitForURL(/\/tasks\/[0-9a-f-]{36}$/, { timeout: 15000 });
       const createdTaskId = page.url().split("/").pop()!;
+      await expect(page.getByRole("heading", { name: "Inspect Weld Seam Fixture" })).toBeVisible({
+        timeout: 10000,
+      });
       await capture(page, "p4-18-task-details.png");
 
       // Task List & Kanban Board
-      await page.goto("http://demo-manufacturing.localhost:3000/tasks", {
+      await page.goto(e2eTenantUrl("demo-manufacturing", "/tasks"), {
         waitUntil: "networkidle",
       });
       await expect(page.getByText("Inspect Weld Seam Fixture")).toBeVisible();
@@ -332,7 +367,7 @@ test.describe("Phase 4 End-to-End Customer ERP Workspace Suite (Scenarios 1–10
       await capture(page, "p4-16-task-kanban.png");
 
       // Calendar Monthly, Weekly & Create Event Drawer + Reminder Notification sweep
-      await page.goto("http://demo-manufacturing.localhost:3000/calendar", {
+      await page.goto(e2eTenantUrl("demo-manufacturing", "/calendar"), {
         waitUntil: "networkidle",
       });
       await page.getByTestId("new-event-btn").click();
@@ -368,8 +403,8 @@ test.describe("Phase 4 End-to-End Customer ERP Workspace Suite (Scenarios 1–10
         const openId = openTaskRes.rows[0]!.id;
         await remClient.query(
           `INSERT INTO workspace.reminders (tenant_id, company_id, recipient_user_id, task_id, scheduled_at, status, deduplication_key)
-           VALUES ('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000002', $1, now() - interval '1 minute', 'PENDING', 'e2e-rem-open-' || $1::text)`,
-          [openId],
+           VALUES ('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000002', $1::uuid, now() - interval '1 minute', 'PENDING', 'e2e-rem-open-' || $2::text)`,
+          [openId, openId],
         );
         await remClient.query(`RESET ROLE`);
       } finally {
@@ -388,7 +423,7 @@ test.describe("Phase 4 End-to-End Customer ERP Workspace Suite (Scenarios 1–10
       }
 
       // Reload & inspect Notification Dropdown + Notification Centre
-      await page.goto("http://demo-manufacturing.localhost:3000/dashboard", {
+      await page.goto(e2eTenantUrl("demo-manufacturing", "/dashboard"), {
         waitUntil: "networkidle",
       });
       await expect(page.getByTestId("workspace-notification-badge")).toBeVisible({
@@ -396,7 +431,7 @@ test.describe("Phase 4 End-to-End Customer ERP Workspace Suite (Scenarios 1–10
       });
       await page.getByTestId("workspace-notification-bell").click();
       await capture(page, "p4-25-notification-dropdown.png");
-      await page.goto("http://demo-manufacturing.localhost:3000/notifications", {
+      await page.goto(e2eTenantUrl("demo-manufacturing", "/notifications"), {
         waitUntil: "networkidle",
       });
       await expect(page.getByTestId("notifications-list")).toBeVisible();
@@ -405,7 +440,7 @@ test.describe("Phase 4 End-to-End Customer ERP Workspace Suite (Scenarios 1–10
       await expect(page.getByTestId("notifications-mark-all-read")).toBeDisabled();
 
       // Personal Notes
-      await page.goto("http://demo-manufacturing.localhost:3000/workspace/notes", {
+      await page.goto(e2eTenantUrl("demo-manufacturing", "/workspace/notes"), {
         waitUntil: "networkidle",
       });
       await page.getByTestId("new-note-btn").click();
@@ -416,7 +451,7 @@ test.describe("Phase 4 End-to-End Customer ERP Workspace Suite (Scenarios 1–10
       await capture(page, "p4-22-personal-notes.png");
 
       // Favorites
-      await page.goto("http://demo-manufacturing.localhost:3000/favorites", {
+      await page.goto(e2eTenantUrl("demo-manufacturing", "/favorites"), {
         waitUntil: "networkidle",
       });
       await page.getByTestId("add-favorite-select").selectOption("home.tasks");
@@ -425,7 +460,7 @@ test.describe("Phase 4 End-to-End Customer ERP Workspace Suite (Scenarios 1–10
       await capture(page, "p4-23-favorites.png");
 
       // Activity History
-      await page.goto("http://demo-manufacturing.localhost:3000/activity", {
+      await page.goto(e2eTenantUrl("demo-manufacturing", "/activity"), {
         waitUntil: "networkidle",
       });
       await expect(page.getByTestId("activity-timeline-card")).toBeVisible();
@@ -435,24 +470,31 @@ test.describe("Phase 4 End-to-End Customer ERP Workspace Suite (Scenarios 1–10
       await page.keyboard.press("ControlOrMeta+k");
       await expect(page.getByTestId("workspace-command-palette-dialog")).toBeVisible();
       await page.getByTestId("workspace-command-palette-input").fill("Weld");
-      await expect(page.getByText("Inspect Weld Seam Fixture")).toBeVisible({ timeout: 10000 });
-      await capture(page, "p4-12-global-search.png");
+      await expect(
+        page.getByTestId("workspace-command-palette-dialog").getByText("Quick Actions"),
+      ).toHaveCount(0);
+      await expect(
+        page
+          .getByTestId("workspace-command-palette-dialog")
+          .getByText("Inspect Weld Seam Fixture"),
+      ).toBeVisible({ timeout: 10000 });
+      await capture(page, "p4-12-global-search.png", false);
       await page.keyboard.press("Escape");
 
       // Dashboard Customization & Persistence across browser reload (Scenario 5)
-      await page.goto("http://demo-manufacturing.localhost:3000/dashboard", {
+      await page.goto(e2eTenantUrl("demo-manufacturing", "/dashboard"), {
         waitUntil: "networkidle",
       });
       await page.getByTestId("customize-dashboard-btn").click();
       await expect(page.getByTestId("save-dashboard-layout-btn")).toBeVisible();
       await page.getByTestId("widget-toggle-favorites").click();
-      await capture(page, "p4-11-dashboard-customization.png");
+      await capture(page, "p4-11-dashboard-customization.png", false);
       await page.getByTestId("save-dashboard-layout-btn").click();
       await page.reload({ waitUntil: "networkidle" });
       await expect(page.getByTestId("widget-favorites")).toHaveCount(0);
 
       // Profile & Photo Upload
-      await page.goto("http://demo-manufacturing.localhost:3000/profile", {
+      await page.goto(e2eTenantUrl("demo-manufacturing", "/profile"), {
         waitUntil: "networkidle",
       });
       const tinyPng = Buffer.from(
@@ -471,7 +513,7 @@ test.describe("Phase 4 End-to-End Customer ERP Workspace Suite (Scenarios 1–10
       await capture(page, "p4-27-user-profile.png");
 
       // User Preferences (Persistence + Reset)
-      await page.goto("http://demo-manufacturing.localhost:3000/settings/preferences", {
+      await page.goto(e2eTenantUrl("demo-manufacturing", "/settings/preferences"), {
         waitUntil: "networkidle",
       });
       await page.getByLabel("Compact (High-Density Tables)").check();
@@ -484,13 +526,13 @@ test.describe("Phase 4 End-to-End Customer ERP Workspace Suite (Scenarios 1–10
       );
 
       // Account Security & Help Centre
-      await page.goto("http://demo-manufacturing.localhost:3000/settings/security", {
+      await page.goto(e2eTenantUrl("demo-manufacturing", "/settings/security"), {
         waitUntil: "networkidle",
       });
       await expect(page.getByTestId("change-password-btn")).toBeVisible();
       await capture(page, "p4-29-account-security.png");
 
-      await page.goto("http://demo-manufacturing.localhost:3000/help", {
+      await page.goto(e2eTenantUrl("demo-manufacturing", "/help"), {
         waitUntil: "networkidle",
       });
       await expect(page.getByTestId("help-article-list")).toBeVisible();
@@ -507,7 +549,7 @@ test.describe("Phase 4 End-to-End Customer ERP Workspace Suite (Scenarios 1–10
           email: "tenant.admin.a@plantivo-dev.test",
           companyCode: "SYN-CO-A1",
         });
-        await adminPage.goto("http://demo-manufacturing.localhost:3000/workspace/notes", {
+        await adminPage.goto(e2eTenantUrl("demo-manufacturing", "/workspace/notes"), {
           waitUntil: "networkidle",
         });
         await expect(adminPage.getByText("Private Operator Shift Memo")).toHaveCount(0);
@@ -528,7 +570,7 @@ test.describe("Phase 4 End-to-End Customer ERP Workspace Suite (Scenarios 1–10
     const consoleCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const consolePage = await consoleCtx.newPage();
     try {
-      await consolePage.goto("http://admin.localhost:3001/login", { waitUntil: "networkidle" });
+      await consolePage.goto(e2eAdminUrl("/login"), { waitUntil: "networkidle" });
       await consolePage.getByTestId("console-email-input").fill("platform.owner@plantivo-dev.test");
       await consolePage.getByTestId("console-password-input").fill(e2ePassphrase);
       await consolePage.getByTestId("console-signin-submit-btn").click();
@@ -555,7 +597,7 @@ test.describe("Phase 4 End-to-End Customer ERP Workspace Suite (Scenarios 1–10
       await expect(consolePage.getByTestId("console-dashboard-heading")).toBeVisible();
 
       // Disable HRMS via Entitlements Console
-      await consolePage.goto("http://admin.localhost:3001/entitlements", {
+      await consolePage.goto(e2eAdminUrl("/entitlements"), {
         waitUntil: "networkidle",
       });
       await consolePage.getByRole("button", { name: /Add Entitlement Override/i }).click();
@@ -589,19 +631,27 @@ test.describe("Phase 4 End-to-End Customer ERP Workspace Suite (Scenarios 1–10
           email: "tenant.admin.a@plantivo-dev.test",
           companyCode: "SYN-CO-A1",
         });
-        await custPage.goto("http://demo-manufacturing.localhost:3000/workspace/modules", {
+        await custPage.goto(e2eTenantUrl("demo-manufacturing", "/workspace/modules"), {
           waitUntil: "networkidle",
         });
-        await expect(custPage.getByTestId("module-card-HRMS")).toContainText(/DISABLED/i);
+        await expect(custPage.getByTestId("module-card-HRMS")).toHaveCount(0);
+        await custPage.getByTestId("modules-tab-admin").click();
+        await expect(custPage.getByTestId("module-card-HRMS")).toContainText(
+          /Disabled by Administrator/i,
+        );
       } finally {
         await custCtx.close();
       }
 
       // Restore HRMS default override via Console
       await consolePage
+        .locator("tr", { hasText: "Plantivo Demo Manufacturing" })
         .getByRole("button", { name: /Restore Default/i })
         .first()
         .click();
+      await expect(consolePage.getByText(/Restored plan default for HRMS/i)).toBeVisible({
+        timeout: 10000,
+      });
     } finally {
       await consoleCtx.close();
     }
@@ -641,7 +691,7 @@ test.describe("Phase 4 End-to-End Customer ERP Workspace Suite (Scenarios 1–10
       const subCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
       const subPage = await subCtx.newPage();
       try {
-        await subPage.goto("http://demo-manufacturing.localhost:3000/login", {
+        await subPage.goto(e2eTenantUrl("demo-manufacturing", "/login"), {
           waitUntil: "networkidle",
         });
         await subPage.getByTestId("input-email").fill("operator.a1@plantivo-dev.test");
